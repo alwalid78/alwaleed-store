@@ -1265,6 +1265,23 @@
       const finalMsg = msg + (colorImgUrl ? '\nIMG: ' + colorImgUrl : '');
       window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(finalMsg)}`, '_blank');
     }
+        async function shareStoreLink() {
+      const shareData = {
+        title: 'متجر الوليد الإلكتروني',
+        text: 'متجر الوليد الإلكتروني',
+        url: 'https://alwalid78.github.io/alwaleed-store/'
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (_) {}
+      }
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareData.url).catch(() => {});
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareData.title + ' ' + shareData.url)}`, '_blank');
+    }
     // ربط الدوال المستدعاة من سمات HTML (onclick / onchange / oninput) بنطاق module
     Object.assign(window, {
       handleTitleTap,
@@ -1297,9 +1314,11 @@
       handleVariantImage,
       selectCardColor,
       openOrderById,
-      openZoomById
-    });
-
+      openZoomById,
+      shareStoreLink,
+      enterStoreFromSplash,
+      toggleSideDrawer
+      });
     syncCategorySelects();
     renderHomeCategories();
   </script>
