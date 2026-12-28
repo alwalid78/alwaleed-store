@@ -1266,22 +1266,30 @@
       window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(finalMsg)}`, '_blank');
     }
         async function shareStoreLink() {
-      const shareData = {
-        title: 'متجر الوليد الإلكتروني',
-        text: 'متجر الوليد الإلكتروني',
-        url: 'https://alwalid78.github.io/alwaleed-store/'
-      };
-      if (navigator.share) {
-        try {
-          await navigator.share(shareData);
-          return;
-        } catch (_) {}
-      }
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(shareData.url).catch(() => {});
-      }
-      window.open(`https://wa.me/?text=${encodeURIComponent(shareData.title + ' ' + shareData.url)}`, '_blank');
-    }
+  const shareUrl = 'https://alwalid78.github.io/alwaleed-store/';
+  const shareText = 'متجر الوليد الإلكتروني';
+  const shareData = {
+    title: shareText,
+    text: shareText,
+    url: shareUrl
+  };
+
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (_) {}
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch (_) {}
+  }
+
+  const waUrl = 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + shareUrl);
+  window.open(waUrl, '_blank', 'noopener,noreferrer');
+}
     // ربط الدوال المستدعاة من سمات HTML (onclick / onchange / oninput) بنطاق module
     Object.assign(window, {
   handleTitleTap,
