@@ -315,12 +315,13 @@
   </style>
 </head>
 <body>
-<-- واجهة الترحيب --!>
-<div id="splash" style="position:fixed; inset:0; z-index:999; display:flex; background:#7f1d1d; color:#fff;">
+
+<!-- واجهة الترحيب -->
+<div id="splash" style="position:fixed; inset:0; z-index:9999; display:flex; background:#7f1d1d; color:#fff;">
   <div style="text-align:center; margin:auto; padding:24px;">
     <h1 style="margin:0 0 12px; font-size:28px;">متجر الوليد الإلكتروني</h1>
     <p style="margin:0 0 24px; opacity:0.9;">ساعات وملابس وأكثر</p>
-    <button type="button" onclick="enterStoreFromSplash()" style="padding:12px 28px; border:none; border-radius:12px; background:#fff; color:#7f1d1d; font-size:16px; font-weight:700; cursor:pointer;">
+    <button type="button" onclick="if (typeof enterStoreFromSplash === 'function') enterStoreFromSplash(); document.getElementById('splash').style.display='none';" style="padding:12px 28px; border:none; border-radius:12px; background:#fff; color:#7f1d1d; font-size:16px; font-weight:700; cursor:pointer;">
       دخول المتجر
     </button>
   </div>
@@ -332,10 +333,10 @@
 </button>
 
 <!-- خلفية التعتيم -->
-<div id="sideDrawerBackdrop" class="side-drawer-backdrop" onclick="toggleSideDrawer(false)"></div>
+<div id="sideDrawerBackdrop" class="side-drawer-backdrop" style="z-index:1001;" onclick="toggleSideDrawer(false)"></div>
 
 <!-- القائمة الجانبية -->
-<aside id="sideDrawer" class="side-drawer">
+<aside id="sideDrawer" class="side-drawer" style="z-index:1002;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
     <strong style="font-size:18px;">القائمة</strong>
     <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; font-size:22px; cursor:pointer;">✕</button>
@@ -346,7 +347,7 @@
   <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
     مشاركة رابط المتجر
   </button>
-  <button type="button" onclick="openAdminPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
+  <button type="button" onclick="openAdminPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
     لوحة التحكم
   </button>
 </aside>
