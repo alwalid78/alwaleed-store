@@ -4,15 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>متجر الوليد الإلكتروني</title>
-  <link rel="icon" type="image/png" href="img/logo.png?v=2" /><meta property="og:type" content="website">
-<meta property="og:title" content="متجر الوليد الإلكتروني">
-<meta property="og:description" content="متجر الوليد الإلكتروني - ساعات وملابس وأكثر.">
-<meta property="og:url" content="https://alwalid78.github.io/alwaleed-store/">
-<meta property="og:image" content="https://alwalid78.github.io/alwaleed-store/img/logo.png">
-<meta property="og:image:secure_url" content="https://alwalid78.github.io/alwaleed-store/img/logo.png">
-<meta property="og:image:type" content="image/png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://alwalid78.github.io/alwaleed-store/img/logo.png">
+  <link rel="icon" type="image/png" href="img/logo.png?v=2" />
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="متجر الوليد الإلكتروني">
+  <meta property="og:description" content="متجر الوليد الإلكتروني - ساعات وملابس وأكثر.">
+  <meta property="og:url" content="https://alwalid78.github.io/alwaleed-store/">
+  <meta property="og:image" content="https://alwalid78.github.io/alwaleed-store/img/logo.png">
+  <meta property="og:image:secure_url" content="https://alwalid78.github.io/alwaleed-store/img/logo.png">
+  <meta property="og:image:type" content="image/png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://alwalid78.github.io/alwaleed-store/img/logo.png">
   <style>
     :root {
       --primary: #7a0c12;
@@ -42,54 +43,59 @@
       background: linear-gradient(160deg, var(--primary-dark), var(--primary));
       color: #fff;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; z-index: 999; transition: opacity 0.4s ease;
+      padding: 24px; z-index: 2000; transition: opacity 0.35s ease;
     }
     #splash.is-hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.side-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 998;
-  display: none;
-}
-
-.side-drawer-backdrop.open {
-  display: block;
-}
-
-.side-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: min(82vw, 320px);
-  height: 100dvh;
-  background: #ffffff;
-  z-index: 999;
-  transform: translateX(100%);
-  transition: transform 0.25s ease;
-  padding: 16px;
-  overflow-y: auto;
-}
-
-.side-drawer.open {
-  transform: translateX(0);
-}
-    #splash h1 { margin: 0 0 20px; font-size: 26px; }
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #splash h1 { margin: 0 0 20px; font-size: 26px; text-align: center; }
     .splash-logo {
-      width: 112px; height: 112px
-    ; object-fit: contain;
+      width: 112px; height: 112px; object-fit: contain;
       border-radius: 24px; margin-bottom: 14px;
       background: #fff; padding: 6px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
     .bar-wrap { width: 100%; max-width: 320px; height: 12px; background: rgba(255,255,255,.22); border-radius: 999px; overflow: hidden; }
     .bar { height: 100%; width: 0%; background: var(--gold); transition: width 0.12s linear; }
-    #pct { margin-top: 10px; opacity: 0.92; }
+    #pct { margin-top: 10px; opacity: 0.92; font-weight: 700; }
+    #splashSkipBtn {
+      margin-top: 18px;
+      padding: 10px 22px;
+      border: 0;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .side-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 998;
+      display: none;
+    }
+    .side-drawer-backdrop.open { display: block; }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(82vw, 320px);
+      height: 100dvh;
+      background: #ffffff;
+      z-index: 1002;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      padding: 16px;
+      overflow-y: auto;
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.18);
+    }
+    .side-drawer.open { transform: translateX(0); }
 
     header {
       background: linear-gradient(90deg, var(--primary-dark), var(--primary));
@@ -316,48 +322,39 @@
 </head>
 <body>
 
-<!-- واجهة الترحيب -->
-<div id="splash" style="position:fixed; inset:0; z-index:9999; display:flex; background:#7f1d1d; color:#fff;">
-  <div style="text-align:center; margin:auto; padding:24px;">
-    <h1 style="margin:0 0 12px; font-size:28px;">متجر الوليد الإلكتروني</h1>
-    <p style="margin:0 0 24px; opacity:0.9;">ساعات وملابس وأكثر</p>
-    <button type="button" onclick="if (typeof enterStoreFromSplash === 'function') enterStoreFromSplash(); document.getElementById('splash').style.display='none';" style="padding:12px 28px; border:none; border-radius:12px; background:#fff; color:#7f1d1d; font-size:16px; font-weight:700; cursor:pointer;">
-      دخول المتجر
-    </button>
-  </div>
-</div>
-
-<!-- زر فتح القائمة الجانبية -->
-<button type="button" onclick="toggleSideDrawer()" aria-label="القائمة" style="position:fixed; top:12px; left:12px; z-index:998; width:42px; height:42px; border:none; border-radius:10px; background:#5c1111; color:#fff; font-size:22px; cursor:pointer;">
-  ☰
-</button>
-
-<!-- خلفية التعتيم -->
-<div id="sideDrawerBackdrop" class="side-drawer-backdrop" style="z-index:1001;" onclick="toggleSideDrawer(false)"></div>
-
-<!-- القائمة الجانبية -->
-<aside id="sideDrawer" class="side-drawer" style="z-index:1002;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-    <strong style="font-size:18px;">القائمة</strong>
-    <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; font-size:22px; cursor:pointer;">✕</button>
-  </div>
-  <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
-    الرئيسية
-  </button>
-  <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
-    مشاركة رابط المتجر
-  </button>
-  <button type="button" onclick="openAdminPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
-    لوحة التحكم
-  </button>
-</aside>
-
+  <!-- شاشة الترحيب واللوقو وشريط التحميل -->
   <div id="splash">
     <img src="img/logo.png?v=2" alt="متجر الوليد الإلكتروني" class="splash-logo" />
     <h1>متجر الوليد الإلكتروني</h1>
     <div class="bar-wrap"><div class="bar" id="bar"></div></div>
     <div id="pct">0%</div>
+    <button type="button" id="splashSkipBtn" onclick="enterStoreFromSplash()">دخول المتجر</button>
   </div>
+
+  <!-- زر فتح القائمة الجانبية -->
+  <button type="button" onclick="toggleSideDrawer()" aria-label="القائمة" style="position:fixed; top:12px; left:12px; z-index:1001; width:42px; height:42px; border:none; border-radius:10px; background:#5c1111; color:#fff; font-size:22px; cursor:pointer;">
+    ☰
+  </button>
+
+  <!-- خلفية التعتيم -->
+  <div id="sideDrawerBackdrop" class="side-drawer-backdrop" onclick="toggleSideDrawer(false)"></div>
+
+  <!-- القائمة الجانبية -->
+  <aside id="sideDrawer" class="side-drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <strong style="font-size:18px;">القائمة</strong>
+      <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; font-size:22px; cursor:pointer;">✕</button>
+    </div>
+    <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
+      الرئيسية
+    </button>
+    <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
+      مشاركة رابط المتجر
+    </button>
+    <button type="button" onclick="openAdminPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
+      لوحة التحكم
+    </button>
+  </aside>
 
   <header>
     <div class="brand-wrap">
@@ -844,7 +841,6 @@
       const errEl = document.getElementById('catError');
       if (!title) { errEl.textContent = 'اكتب اسم الفئة أولاً.'; errEl.style.display = 'block'; return; }
 
-      const prevCats = [...categories];
       if (editingCategoryId) {
         categories = categories.map(c => c.id === editingCategoryId ? { ...c, title, color, bg, hasShirtSizes, logo: draftCategoryImage } : c);
       } else {
@@ -1111,9 +1107,24 @@
       persistChannels(); renderAdminChannels();
     }
 
+    function enterStoreFromSplash() {
+      const splashEl = document.getElementById('splash');
+      if (!splashEl) return;
+      splashEl.classList.add('is-hidden');
+      setTimeout(() => { splashEl.style.display = 'none'; }, 350);
+    }
+
     let pct = 0;
-    const bar = document.getElementById('bar'), pctEl = document.getElementById('pct'), splash = document.getElementById('splash');
-    const timer = setInterval(() => { pct += 5; bar.style.width = pct + '%'; pctEl.textContent = pct + '%'; if (pct >= 100) { clearInterval(timer); splash.style.opacity = '0'; setTimeout(() => splash.remove(), 400); } }, 60);
+    const bar = document.getElementById('bar'), pctEl = document.getElementById('pct');
+    const timer = setInterval(() => {
+      pct = Math.min(100, pct + 5);
+      if (bar) bar.style.width = pct + '%';
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (pct >= 100) {
+        clearInterval(timer);
+        setTimeout(enterStoreFromSplash, 180);
+      }
+    }, 60);
 
     function getSelectedChannel() { return paymentChannels.find(c => c.id === selectedChannelId) || paymentChannels[0]; }
     function renderChannels() {
@@ -1233,7 +1244,6 @@
       if (!name) { errEl.textContent = 'اكتب اسم البضاعة أولاً.'; errEl.style.display = 'block'; return; }
 
       const commitSave = async (imgData) => {
-        const prevProducts = [...products];
         const record = { id: editingProductId || Date.now(), category: cat, name, desc, price, currency, discountType, discountValue, colors, variants, image: imgData };
         products = editingProductId ? products.map(item => item.id === editingProductId ? record : item) : [...products, record];
         persistProducts();
@@ -1271,7 +1281,7 @@
     }
     function closeOrderModal() { document.getElementById('orderModal').classList.remove('open'); }
 
-        async function sendWhatsAppOrder(statusText) {
+    async function sendWhatsAppOrder(statusText) {
       const name = validateOrderInputs(); if (!name || !selectedProduct) return;
       const note = document.getElementById('cNote').value.trim(), currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
       const v = getEffectiveVariant(selectedProduct, selectedCustomerColor), ch = getSelectedChannel(), altPrice = getConvertedPriceText(v.price, currency);
@@ -1313,7 +1323,6 @@
         .filter(Boolean)
         .join('\n');
 
-      // محاولة إرفاق الصورة فعلياً عبر مشاركة الجوال (خصوصاً لصور Base64 المرفوعة من الجهاز)
       if (rawColorImg && navigator.share && navigator.canShare) {
         try {
           const resp = await fetch(rawColorImg);
@@ -1324,9 +1333,7 @@
             await navigator.share({ text: msg, files: [file] });
             return;
           }
-        } catch (_) {
-          // fallback إلى wa.me بالأسفل
-        }
+        } catch (_) {}
       }
 
       const colorImgUrl =
@@ -1336,81 +1343,73 @@
       const finalMsg = msg + (colorImgUrl ? '\nIMG: ' + colorImgUrl : '');
       window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(finalMsg)}`, '_blank');
     }
-        async function shareStoreLink() {
-  const shareUrl = 'https://alwalid78.github.io/alwaleed-store/';
-  const shareText = 'متجر الوليد الإلكتروني';
-  const shareData = {
-    title: shareText,
-    text: shareText,
-    url: shareUrl
-  };
 
-  if (navigator.share) {
-    try {
-      await navigator.share(shareData);
-      return;
-    } catch (_) {}
-  }
+    async function shareStoreLink() {
+      const shareUrl = 'https://alwalid78.github.io/alwaleed-store/';
+      const shareText = 'متجر الوليد الإلكتروني';
+      const shareData = { title: shareText, text: shareText, url: shareUrl };
 
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-    } catch (_) {}
-  }
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (_) {}
+      }
 
-  const waUrl = 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + shareUrl);
-  window.open(waUrl, '_blank', 'noopener,noreferrer');
-}
-   function enterStoreFromSplash() {
-  const splash = document.getElementById('splash');
-  if (splash) splash.classList.add('is-hidden');
-}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+        } catch (_) {}
+      }
 
-function toggleSideDrawer(forceOpen) {
-  const drawer = document.getElementById('sideDrawer');
-  const backdrop = document.getElementById('sideDrawerBackdrop');
-  if (!drawer || !backdrop) return;
-  const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('open');
-  drawer.classList.toggle('open', shouldOpen);
-  backdrop.classList.toggle('open', shouldOpen);
-}
- 
-    // ربط الدوال المستدعاة من سمات HTML (onclick / onchange / oninput) بنطاق module
+      const waUrl = 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + shareUrl);
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function toggleSideDrawer(forceOpen) {
+      const drawer = document.getElementById('sideDrawer');
+      const backdrop = document.getElementById('sideDrawerBackdrop');
+      if (!drawer || !backdrop) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('open');
+      drawer.classList.toggle('open', shouldOpen);
+      backdrop.classList.toggle('open', shouldOpen);
+    }
+
     Object.assign(window, {
-  handleTitleTap,
-  goHome,
-  openAdminPage,
-  lockAdmin,
-  handleCategoryImageFile,
-  saveCategory,
-  resetCategoryForm,
-  openEditCategory,
-  deleteCategory,
-  openAddModal,
-  openEditModal,
-  closeAddModal,
-  saveProduct,
-  closeOrderModal,
-  handleZoomBackdrop,
-  closeZoomModal,
-  adjustZoom,
-  resetZoom,
-  orderFromZoom,
-  setAdminFilter,
-  deleteProductFromAdmin,
-  addPaymentChannel,
-  deletePaymentChannel,
-  openChannelApp,
-  copyActiveAccount,
-  sendWhatsAppOrder,
-  updateVariantField,
-  handleVariantImage,
-  selectCardColor,
-  openOrderById,
-  openZoomById,
-  shareStoreLink,
-  enterStoreFromSplash,
-  toggleSideDrawer
+      handleTitleTap,
+      goHome,
+      openAdminPage,
+      lockAdmin,
+      handleCategoryImageFile,
+      saveCategory,
+      resetCategoryForm,
+      openEditCategory,
+      deleteCategory,
+      openAddModal,
+      openEditModal,
+      closeAddModal,
+      saveProduct,
+      closeOrderModal,
+      handleZoomBackdrop,
+      closeZoomModal,
+      adjustZoom,
+      resetZoom,
+      orderFromZoom,
+      setAdminFilter,
+      deleteProductFromAdmin,
+      addPaymentChannel,
+      deletePaymentChannel,
+      openChannelApp,
+      copyActiveAccount,
+      sendWhatsAppOrder,
+      updateVariantField,
+      handleVariantImage,
+      selectCardColor,
+      openOrderById,
+      openZoomById,
+      shareStoreLink,
+      enterStoreFromSplash,
+      toggleSideDrawer
     });
 
     syncCategorySelects();
