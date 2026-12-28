@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>متجر الوليد الإلكتروني</title>
+  <link rel="icon" type="image/png" href="img/logo.png?v=2" />
+  <style>
+    :root {
+      --primary: #7a0c12;
+      --primary-dark: #4a0509;
+      --accent: #b45309;
+      --gold: #fbbf24;
+      --bg-top: #f7ecec;
+      --bg-mid: #fbf7f7;
+      --bg-bot: #efe6e6;
+      --card: rgba(255, 255, 255, 0.96);
+      --border: rgba(122, 12, 18, 0.15);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #111827;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(122, 12, 18, 0.11), transparent 38%),
+        radial-gradient(circle at 88% 22%, rgba(180, 83, 9, 0.09), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(251, 191, 36, 0.14), transparent 45%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+    }
+
+    #splash {
+      position: fixed; inset: 0;
+      background: linear-gradient(160deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; z-index: 999; transition: opacity 0.4s ease;
+    }
+    #splash h1 { margin: 0 0 20px; font-size: 26px; }
+    .splash-logo {
+      width: 112px; height: 112px; object-fit: contain;
+      border-radius: 24px; margin-bottom: 14px;
+      background: #fff; padding: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .bar-wrap { width: 100%; max-width: 320px; height: 12px; background: rgba(255,255,255,.22); border-radius: 999px; overflow: hidden; }
+    .bar { height: 100%; width: 0%; background: var(--gold); transition: width 0.12s linear; }
+    #pct { margin-top: 10px; opacity: 0.92; }
+
+    header {
+      background: linear-gradient(90deg, var(--primary-dark), var(--primary));
+      color: #fff; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      position: sticky; top: 0; z-index: 10;
+      box-shadow: 0 4px 16px rgba(74, 5, 9, 0.22);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .header-logo {
+      width: 34px; height: 34px; object-fit: contain;
+      border-radius: 9px; background: #fff; padding: 2px; flex-shrink: 0;
+    }
+    header h2 { margin: 0; font-size: 16.5px; user-select: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn {
+      border: 0; border-radius: 11px; padding: 9px 13px; font-weight: 700; cursor: pointer;
+      background: var(--gold); color: #111827; font-size: 13px;
+    }
+    .btn-outline { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+    .btn-bank { background: var(--primary); color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+    .btn-wa { background: #16a34a; color: #fff; width: 100%; padding: 12px; font-size: 14px; }
+    .btn-rep { background: #0f766e; color: #fff; width: 100%; padding: 12px; font-size: 15px; }
+    .btn-copy { background: #e2e8f0; color: #0f172a; padding: 6px 10px; font-size: 12px; border-radius: 8px; margin-top: 8px; }
+    .btn-edit { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 8px 11px; font-size: 12.5px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+    .btn-del { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 8px 11px; font-size: 12.5px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+
+    .container { padding: 16px; max-width: 920px; margin: auto; }
+
+    .cats { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 600px) { .cats { grid-template-columns: 1fr 1fr; } }
+    .cat-box {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 22px;
+      padding: 20px 18px; text-align: center; cursor: pointer;
+      box-shadow: 0 10px 26px rgba(74, 5, 9, 0.08);
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .cat-logo-wrap {
+      width: 100%; height: 155px; border-radius: 16px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(74, 5, 9, 0.12);
+      background: #f8fafc;
+    }
+    .cat-logo { width: 100%; height: 100%; object-fit: contain; padding: 8px; display: block; }
+    .cat-box h3 { margin: 0; font-size: 20px; color: var(--primary-dark); line-height: 1.35; }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
+    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 24px rgba(74, 5, 9, 0.09);
+      display: flex; flex-direction: column;
+    }
+    .img-wrap { position: relative; cursor: zoom-in; background: #ede4e4; }
+    .card img { width: 100%; height: 175px; object-fit: cover; display: block; }
+    .zoom-badge {
+      position: absolute; bottom: 8px; left: 8px;
+      background: rgba(74, 5, 9, 0.82); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+      pointer-events: none;
+    }
+    .discount-badge {
+      position: absolute; top: 8px; right: 8px;
+      background: #dc2626; color: #fff;
+      font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      pointer-events: none;
+    }
+    .card-body { padding: 12px; display: flex; flex-direction: column; flex: 1; }
+    .title { font-weight: 800; font-size: 15px; color: #111827; }
+    .price-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
+    .price { font-weight: 800; color: var(--primary); font-size: 15px; }
+    .old-price { font-size: 12.5px; color: #9ca3af; text-decoration: line-through; font-weight: 700; }
+    .alt-price { font-size: 12px; color: #374151; font-weight: 700; margin-bottom: 8px; }
+    .desc { font-size: 12.5px; color: #4b5563; margin: 6px 0 4px; white-space: pre-line; line-height: 1.5; }
+    .stock-note { font-size: 11.5px; color: #0f766e; font-weight: 700; margin-bottom: 4px; }
+    .card-actions { margin-top: auto; padding-top: 6px; }
+
+    .admin-panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 10px 26px rgba(74, 5, 9, 0.09);
+    }
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      background: #faf2f2; border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center;
+    }
+    .stat-num { font-size: 20px; font-weight: 800; color: var(--primary-dark); }
+    .admin-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      border: 1.5px solid #cbd5e1; background: #fff; color: #111827;
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .admin-item {
+      display: flex; align-items: center; gap: 10px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 10px; margin-bottom: 10px;
+    }
+    .admin-thumb { width: 62px; height: 62px; border-radius: 10px; object-fit: cover; background: #ede4e4; flex-shrink: 0; }
+    .admin-meta { flex: 1; min-width: 0; }
+    .admin-meta-title { font-weight: 800; font-size: 14px; color: #111827; }
+    .admin-meta-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .admin-item-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+
+    .cat-editor-card {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 16px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .cat-preview-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .cat-preview-img { width: 64px; height: 64px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid #cbd5e1; padding: 4px; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; font-weight: 700; color: #1f2937; }
+    .check-row input { width: auto; }
+
+    .section-divider { border: 0; border-top: 1px solid #e2e8f0; margin: 18px 0; }
+    .channel-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 8px;
+    }
+
+    .swatches-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+    .swatch-dot {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 1.5px solid rgba(17, 24, 39, 0.25);
+      box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.65);
+      cursor: pointer;
+    }
+    .swatch-dot.active { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .color-picker-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .color-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 999px;
+      border: 1.5px solid #cbd5e1; background: #fff; color: #111827;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .color-chip.selected {
+      border-color: var(--primary);
+      background: #fef2f2;
+      color: var(--primary-dark);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .chip-dot { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.22); flex-shrink: 0; }
+
+    .size-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .size-chip {
+      min-width: 52px; padding: 8px 12px; border-radius: 10px;
+      border: 1.5px solid #cbd5e1; background: #fff; color: #111827;
+      font-size: 13px; font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .size-chip.selected {
+      border-color: var(--accent);
+      background: #fffbeb;
+      color: #92400e;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .variant-box {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px;
+      padding: 10px 12px; margin-top: 8px;
+    }
+    .variant-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; color: var(--primary-dark); }
+    .variant-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .variant-preview-img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; border: 1px solid #cbd5e1; }
+
+    #zoomModal {
+      position: fixed; inset: 0; background: rgba(20, 4, 6, 0.94);
+      display: none; flex-direction: column; z-index: 200;
+    }
+    #zoomModal.open { display: flex; }
+    .zoom-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 14px; color: #fff; background: rgba(0,0,0,0.35);
+    }
+    .zoom-title { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zoom-stage { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
+    #zoomImg {
+      max-width: 95%; max-height: 85%; border-radius: 12px;
+      transform-origin: center center; transition: transform 0.08s ease-out;
+      user-select: none; -webkit-user-drag: none; cursor: grab;
+    }
+    #zoomImg.dragging { cursor: grabbing; transition: none; }
+    .zoom-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; background: rgba(0,0,0,0.45); }
+    .zoom-btn {
+      border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12);
+      color: #fff; border-radius: 10px; padding: 9px 13px; font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(25, 5, 8, 0.62); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 470px; border-radius: 20px; padding: 18px;
+      max-height: 90vh; overflow: auto; box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+    }
+    label { display: block; font-size: 13px; margin: 10px 0 4px; font-weight: 700; color: #1f2937; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 11px; font-size: 13.5px; background: #f9fafb;
+    }
+    .two-cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+    .bank-box { background: #f1f5f9; border: 1px dashed #64748b; border-radius: 12px; padding: 12px; margin: 10px 0; font-size: 13px; }
+    .channel-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .channel-btn {
+      border: 2px solid #cbd5e1; background: #fff; color: #111; border-radius: 12px;
+      padding: 10px 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; text-align: center;
+    }
+    .channel-btn.active { border-color: var(--primary); background: #fef2f2; color: var(--primary-dark); }
+    .channel-tag { display: block; font-size: 10.5px; color: #64748b; margin-top: 2px; }
+    .row { display: flex; gap: 8px; margin-top: 12px; }
+    .muted { color: #64748b; font-size: 13px; }
+    .error-msg { color: #b91c1c; font-size: 12px; margin-top: 4px; display: none; }
+    #adminPageBtn { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div id="splash">
+<img src="img/logo.png?v=2" alt="متجر الوليد الإلكتروني" class="splash-logo" />
+    <h1>متجر الوليد الإلكتروني</h1>
+    <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+    <div id="pct">0%</div>
+  </div>
+
+  <header>
+    <div class="brand-wrap">
+<img src="img/logo.png?v=2" alt="شعار المتجر" class="header-logo" />
+      <h2 id="headerTitle" onclick="handleTitleTap()">متجر الوليد الإلكتروني</h2>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="btn btn-outline" id="backBtn" style="display:none;" onclick="goHome()">الرئيسية</button>
+      <button class="btn" id="adminPageBtn" onclick="openAdminPage()">🔒 الإدارة</button>
+      <button class="btn btn-outline" id="lockBtn" style="display:none;" onclick="lockAdmin()">خروج</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="homeView" class="cats"></div>
+
+    <div id="categoryView" style="display:none;">
+      <div id="productsGrid" class="grid"></div>
+      <p id="emptyMsg" class="muted" style="text-align:center; margin-top:30px;">لا توجد بضاعة في هذا القسم بعد.</p>
+    </div>
+
+    <div id="adminView" style="display:none;">
+      <div class="admin-panel">
+        <div id="adminStatsRow" class="stats-row"></div>
+
+        <h3 style="margin:0 0 8px; font-size:16px;">إدارة الفئات والأقسام</h3>
+        <div class="cat-editor-card">
+          <strong id="catFormTitle">إضافة فئة جديدة</strong>
+          <div class="two-cols" style="margin-top:8px;">
+            <div>
+              <label>اسم الفئة</label>
+              <input id="catNameInput" placeholder="مثال: العطور الفاخرة" />
+            </div>
+            <div>
+              <label>لون التمييز</label>
+              <input id="catColorInput" type="color" value="#7a0c12" style="height:40px; padding:4px;" />
+            </div>
+          </div>
+          <label>صورة / شعار الفئة من الجهاز</label>
+          <input id="catImageInput" type="file" accept="image/*" onchange="handleCategoryImageFile(this)" />
+          <label>لون خلفية إطار الصورة</label>
+          <select id="catBgInput">
+            <option value="#0a0a0a">أسود داكن (مناسب للشعارات الذهبية)</option>
+            <option value="#ffffff">أبيض (مناسب للمخطوطات)</option>
+            <option value="#f8fafc">رمادي فاتح</option>
+          </select>
+          <label class="check-row">
+            <input id="catHasShirtSizesInput" type="checkbox" />
+            <span>تفعيل خيار مقاس الشميز (S/M/L/XL/XXL) في هذه الفئة</span>
+          </label>
+          <div id="catPreviewRow" class="cat-preview-row" style="display:none;">
+            <img id="catPreviewImg" class="cat-preview-img" alt="معاينة الفئة" />
+            <span class="muted">معاينة صورة الفئة</span>
+          </div>
+          <div id="catError" class="error-msg"></div>
+          <div class="row">
+            <button type="button" class="btn" style="flex:1;" onclick="saveCategory()">حفظ الفئة</button>
+            <button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="resetCategoryForm()">جديد</button>
+          </div>
+        </div>
+        <div id="adminCategoriesList"></div>
+
+        <hr class="section-divider" />
+
+        <div class="admin-toolbar">
+          <div id="adminFilterPills" class="filter-pills"></div>
+          <button type="button" class="btn" onclick="openAddModal()">+ إضافة بضاعة</button>
+        </div>
+
+        <div id="adminProductsList"></div>
+        <p id="adminEmptyMsg" class="muted" style="text-align:center; display:none;">لا توجد منتجات مطابقة.</p>
+
+        <hr class="section-divider" />
+
+        <h3 style="margin:0 0 8px; font-size:16px;">البنوك والصرافات الإضافية</h3>
+        <div id="adminChannelsList"></div>
+
+        <div class="two-cols" style="margin-top:10px;">
+          <div>
+            <label>اسم البنك أو الصراف</label>
+            <input id="chName" placeholder="مثال: الكريمي / العمقي" />
+          </div>
+          <div>
+            <label>النوع</label>
+            <select id="chType">
+              <option value="بنك">بنك</option>
+              <option value="صراف">صراف</option>
+              <option value="محفظة">محفظة</option>
+            </select>
+          </div>
+        </div>
+        <label>رقم الحساب / الصراف</label>
+        <input id="chAccount" placeholder="أدخل رقم الحساب أو الكود" />
+        <label>رابط البرنامج أو الموقع (اختياري)</label>
+        <input id="chAppUrl" placeholder="https://..." />
+        <div class="row">
+          <button type="button" class="btn" style="flex:1;" onclick="addPaymentChannel()">+ إضافة بنك / صراف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- عارض فحص الصورة -->
+  <div id="zoomModal" onclick="handleZoomBackdrop(event)">
+    <div class="zoom-top">
+      <div class="zoom-title" id="zoomTitle">فحص الصورة</div>
+      <button type="button" class="zoom-btn" onclick="closeZoomModal()">إغلاق ✕</button>
+    </div>
+    <div class="zoom-stage" id="zoomStage">
+      <img id="zoomImg" alt="فحص البضاعة" />
+    </div>
+    <div class="zoom-bottom">
+      <button type="button" class="zoom-btn" onclick="adjustZoom(0.5)">تكبير +</button>
+      <button type="button" class="zoom-btn" onclick="adjustZoom(-0.5)">تصغير -</button>
+      <button type="button" class="zoom-btn" onclick="resetZoom()">100%</button>
+      <button type="button" class="btn" id="zoomOrderBtn" onclick="orderFromZoom()">طلب هذه البضاعة</button>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تعديل بضاعة -->
+  <div class="modal" id="addModal">
+    <div class="modal-card">
+      <h3 id="addModalTitle" style="margin-top:0;">إضافة بضاعة جديدة</h3>
+      <label>القسم</label>
+      <select id="pCat"></select>
+      <label>اسم البضاعة</label>
+      <input id="pName" placeholder="مثال: ساعة جلد فاخرة أو شميز رسمي" />
+      <label>وصف / كتابة عن البضاعة (اختياري)</label>
+      <textarea id="pDesc" rows="2" placeholder="اكتب الخامة أو تفاصيل عامة..."></textarea>
+
+      <div class="two-cols">
+        <div>
+          <label>السعر الأساسي</label>
+          <input id="pPrice" type="number" placeholder="0" />
+        </div>
+        <div>
+          <label>العملة</label>
+          <select id="pCurrency">
+            <option value="ريال يمني">ريال يمني</option>
+            <option value="ريال سعودي">ريال سعودي</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="two-cols">
+        <div>
+          <label>نوع الخصم</label>
+          <select id="pDiscountType">
+            <option value="none">بدون خصم</option>
+            <option value="percent">نسبة مئوية (%)</option>
+            <option value="amount">مبلغ ثابت</option>
+          </select>
+        </div>
+        <div>
+          <label>قيمة الخصم</label>
+          <input id="pDiscountValue" type="number" min="0" step="any" placeholder="مثال: 15" />
+        </div>
+      </div>
+
+      <label>الألوان المتوفرة لدينا (اختر الألوان الموجودة فقط)</label>
+      <div id="adminColorsGrid" class="color-picker-grid"></div>
+
+      <div id="variantEditorsWrap"></div>
+
+      <label>صورة البضاعة الافتراضية من جهازك</label>
+      <input id="pImage" type="file" accept="image/*" />
+      <div id="saveError" class="error-msg"></div>
+      <div class="row">
+        <button class="btn" style="flex:1;" onclick="saveProduct()">حفظ التغييرات</button>
+        <button class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="closeAddModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الشراء -->
+  <div class="modal" id="orderModal">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">إتمام الطلب</h3>
+      <div id="orderSummary" class="muted"></div>
+      <div id="orderAltPrice" class="alt-price" style="margin-top:4px;"></div>
+
+      <label>اسم العميل</label>
+      <input id="cName" placeholder="اكتب اسم العميل الثلاثي" />
+      <div id="nameError" class="error-msg">يرجى كتابة اسم العميل أولاً.</div>
+
+      <div id="customerColorWrap" style="display:none;">
+        <label>اختر اللون المتوفر</label>
+        <div id="customerColorsGrid" class="color-picker-grid"></div>
+        <div id="variantInfoBox" class="muted" style="margin-top:6px;"></div>
+        <div id="colorError" class="error-msg">يرجى اختيار اللون المطلوب.</div>
+      </div>
+
+      <div id="shirtSizeWrap" style="display:none;">
+        <label>مقاس الشميز</label>
+        <div id="shirtSizesGrid" class="size-grid"></div>
+        <div id="sizeError" class="error-msg">يرجى اختيار مقاس الشميز.</div>
+      </div>
+
+      <label>اختر البنك أو الصراف</label>
+      <div id="channelsGrid" class="channel-list"></div>
+      <div id="channelDetailsBox" class="bank-box"></div>
+
+      <label>العنوان (إجباري)</label>
+      <textarea id="cNote" rows="2" placeholder="المدينة و المنطقة"required></textarea>
+<div id="cNoteError" class="field-error" style="display:none;color:#dc2626;font-size:13px;margin-top:4px;">يرجى كتابة العنوان أولاً.</div>
+      <div id="channelActions" class="row" style="flex-direction:column;"></div>
+
+      <div class="row">
+        <button type="button" class="btn btn-outline" style="width:100%; color:#111; border-color:#cbd5e1;" onclick="closeOrderModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CATEGORIES = [
+      {
+        id: 'watches',
+        title: 'متجر قولد ستار للساعات',
+        logo: 'Picsart_26-12-08_21-54-07-042.jpg',
+        bg: '#0a0a0a',
+        color: '#7a0c12',
+        hasShirtSizes: false,
+        locked: true
+      },
+      {
+        id: 'clothes',
+        title: 'معرض الخليل للملابس الفاخرة',
+        logo: 'IMG_٢٠٢٦١٢٢٣_١٨٢٦٣٣_enhanced.png',
+        bg: '#ffffff',
+        color: '#b45309',
+        hasShirtSizes: true,
+        locked: true
+      }
+    ];
+
+    const SHIRT_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+    const EXCHANGE_CONFIG = { sarToYer: 412 };
+
+    const AVAILABLE_COLORS = [
+      { name: 'أسود', hex: '#111827' },
+      { name: 'أبيض', hex: '#ffffff' },
+      { name: 'كحلي', hex: '#1e3a8a' },
+      { name: 'بني', hex: '#78350f' },
+      { name: 'ذهبي', hex: '#d97706' },
+      { name: 'فضي', hex: '#cbd5e1' },
+      { name: 'رمادي', hex: '#6b7280' },
+      { name: 'أخضر', hex: '#15803d' },
+      { name: 'عنابي', hex: '#881337' },
+      { name: 'بيج', hex: '#e7d8c9' },
+      { name: 'أزرق', hex: '#0284c7' },
+      { name: 'أحمر', hex: '#dc2626' }
+    ];
+
+    const DEFAULT_CHANNELS = [
+      {
+        id: 'amjaad',
+        name: 'بنك إمجاد الإسلامي',
+        type: 'بنك',
+        account: 'أدخل رقم حسابك في بنك إمجاد هنا',
+        holder: 'متجر الوليد الإلكتروني',
+        appUrl: 'https://play.google.com/store/apps/details?id=amjaad.bank&hl=ar',
+        appLabel: 'الانتقال إلى برنامج بنك إمجاد الإسلامي'
+      },
+      { id: 'rep', name: 'التواصل مع المندوب', type: 'مباشر', account: '', holder: '', appUrl: '', appLabel: '' }
+    ];
+
+    const STORE_CONFIG = { whatsappPhone: '967784073815', adminPin: '6835139' };
+    const CATEGORIES_KEY = 'alwaleed_store_categories_v1';
+    const STORAGE_KEY = 'alwaleed_store_products_v1';
+    const CHANNELS_KEY = 'alwaleed_store_channels_v1';
+    const ADMIN_KEY = 'alwaleed_admin_unlocked_v1';
+
+    let categories = [...DEFAULT_CATEGORIES];
+    try {
+      const savedCats = localStorage.getItem(CATEGORIES_KEY);
+      if (savedCats) {
+        const parsedCats = JSON.parse(savedCats);
+        if (Array.isArray(parsedCats) && parsedCats.length) categories = parsedCats;
+      }
+    } catch (_) {}
+
+    let products = [];
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) products = JSON.parse(saved);
+    } catch (_) { products = []; }
+
+    let paymentChannels = [...DEFAULT_CHANNELS];
+    try {
+      const savedCh = localStorage.getItem(CHANNELS_KEY);
+      if (savedCh) {
+        const parsed = JSON.parse(savedCh);
+        if (Array.isArray(parsed) && parsed.length) paymentChannels = parsed;
+      }
+    } catch (_) {}
+
+    let currentView = 'home', currentCat = null, adminFilter = 'all';
+    let editingCategoryId = null, draftCategoryImage = '';
+    let editingProductId = null, draftDefaultImage = '';
+    let selectedProduct = null, zoomedProductId = null, selectedChannelId = paymentChannels[0].id;
+    let selectedAdminColors = [], colorVariantsDraft = {}, activeCardColorByProduct = {};
+    let selectedCustomerColor = '', selectedShirtSize = '', titleTaps = 0, tapTimer = null;
+    let zoomScale = 1, panX = 0, panY = 0, isDragging = false, dragStartX = 0, dragStartY = 0;
+
+    function getCategoryObj(catId) {
+      return categories.find(c => c.id === catId) || categories[0] || { id: catId, title: 'القسم', hasShirtSizes: false };
+    }
+    function getCategoryTitle(catId) { return getCategoryObj(catId).title; }
+
+    function persistCategories() {
+      try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); return true; } catch (_) { return false; }
+    }
+    function persistProducts() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); return true; } catch (_) { return false; } }
+    function persistChannels() { try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(paymentChannels)); } catch (_) {} }
+
+    function renderHomeCategories() {
+      const homeEl = document.getElementById('homeView');
+      homeEl.innerHTML = '';
+      categories.forEach(cat => {
+        const count = products.filter(p => p.category === cat.id).length;
+        const box = document.createElement('div');
+        box.className = 'cat-box';
+        box.style.borderTopColor = cat.color || '#7a0c12';
+        box.onclick = () => openCategory(cat.id);
+        box.innerHTML = `
+          <div class="cat-logo-wrap" style="background:${cat.bg || '#f8fafc'};">
+            ${cat.logo ? `<img class="cat-logo" src="${cat.logo}" alt="${cat.title}" onerror="this.style.display='none'" />` : `<span class="muted">بدون صورة</span>`}
+          </div>
+          <h3>${cat.title}</h3>
+          <div class="muted">${count} منتجات</div>
+        `;
+        homeEl.appendChild(box);
+      });
+    }
+
+    function syncCategorySelects() {
+      const sel = document.getElementById('pCat');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = categories.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+      if (prev && categories.some(c => c.id === prev)) sel.value = prev;
+    }
+
+    function handleCategoryImageFile(inputEl) {
+      if (!inputEl.files || !inputEl.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        draftCategoryImage = reader.result;
+        const row = document.getElementById('catPreviewRow');
+        const img = document.getElementById('catPreviewImg');
+        img.src = draftCategoryImage;
+        row.style.display = 'flex';
+      };
+      reader.readAsDataURL(inputEl.files[0]);
+    }
+
+    function resetCategoryForm() {
+      editingCategoryId = null;
+      draftCategoryImage = '';
+      document.getElementById('catFormTitle').textContent = 'إضافة فئة جديدة';
+      document.getElementById('catNameInput').value = '';
+      document.getElementById('catColorInput').value = '#7a0c12';
+      document.getElementById('catBgInput').value = '#0a0a0a';
+      document.getElementById('catHasShirtSizesInput').checked = false;
+      document.getElementById('catImageInput').value = '';
+      document.getElementById('catPreviewRow').style.display = 'none';
+      document.getElementById('catError').style.display = 'none';
+    }
+
+    function openEditCategory(catId) {
+      const cat = categories.find(c => c.id === catId);
+      if (!cat) return;
+      editingCategoryId = cat.id;
+      draftCategoryImage = cat.logo || '';
+      document.getElementById('catFormTitle').textContent = `تعديل الفئة: ${cat.title}`;
+      document.getElementById('catNameInput').value = cat.title || '';
+      document.getElementById('catColorInput').value = cat.color || '#7a0c12';
+      document.getElementById('catBgInput').value = cat.bg || '#f8fafc';
+      document.getElementById('catHasShirtSizesInput').checked = Boolean(cat.hasShirtSizes);
+      document.getElementById('catImageInput').value = '';
+      const row = document.getElementById('catPreviewRow');
+      const img = document.getElementById('catPreviewImg');
+      if (draftCategoryImage) { img.src = draftCategoryImage; row.style.display = 'flex'; } else row.style.display = 'none';
+      document.getElementById('catError').style.display = 'none';
+    }
+
+    function saveCategory() {
+      if (!isAdminUnlocked()) return;
+      const title = document.getElementById('catNameInput').value.trim();
+      const color = document.getElementById('catColorInput').value || '#7a0c12';
+      const bg = document.getElementById('catBgInput').value || '#f8fafc';
+      const hasShirtSizes = document.getElementById('catHasShirtSizesInput').checked;
+      const errEl = document.getElementById('catError');
+      if (!title) { errEl.textContent = 'اكتب اسم الفئة أولاً.'; errEl.style.display = 'block'; return; }
+
+      const prevCats = [...categories];
+      if (editingCategoryId) {
+        categories = categories.map(c => c.id === editingCategoryId ? { ...c, title, color, bg, hasShirtSizes, logo: draftCategoryImage } : c);
+      } else {
+        const id = 'cat_' + Date.now();
+        categories = [...categories, { id, title, color, bg, hasShirtSizes, logo: draftCategoryImage, locked: false }];
+      }
+      if (!persistCategories()) {
+        categories = prevCats;
+        errEl.textContent = 'حجم صورة الفئة كبير على التخزين المحلي، جرّب صورة أصغر.';
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+      resetCategoryForm();
+      syncCategorySelects();
+      renderHomeCategories();
+      renderAdminPage();
+    }
+
+    function deleteCategory(catId) {
+      if (!isAdminUnlocked()) return;
+      const cat = categories.find(c => c.id === catId);
+      if (!cat || cat.locked) { alert('الفئات الأساسية لا يمكن حذفها، يمكنك تعديلها فقط.'); return; }
+      if (!confirm(`حذف الفئة "${cat.title}"؟ سيتم نقل منتجاتها إلى أول فئة.`)) return;
+      const remaining = categories.filter(c => c.id !== catId);
+      const fallbackId = remaining[0]?.id || 'watches';
+      products = products.map(p => p.category === catId ? { ...p, category: fallbackId } : p);
+      categories = remaining;
+      if (adminFilter === catId) adminFilter = 'all';
+      persistCategories();
+      persistProducts();
+      syncCategorySelects();
+      renderHomeCategories();
+      renderAdminPage();
+    }
+
+    function renderAdminCategoriesList() {
+      const wrap = document.getElementById('adminCategoriesList');
+      wrap.innerHTML = '';
+      categories.forEach(cat => {
+        const count = products.filter(p => p.category === cat.id).length;
+        const row = document.createElement('div');
+        row.className = 'admin-item';
+        row.innerHTML = `
+          ${cat.logo ? `<img class="admin-thumb" src="${cat.logo}" alt="${cat.title}" style="object-fit:contain;background:${cat.bg || '#fff'};">` : `<div class="admin-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">بدون صورة</div>`}
+          <div class="admin-meta">
+            <div class="admin-meta-title">${cat.title}</div>
+            <div class="admin-meta-sub">${count} منتجات${cat.hasShirtSizes ? ' • مقاسات الشميز' : ''}</div>
+          </div>
+          <div class="admin-item-actions">
+            <button type="button" class="btn-edit" onclick="openEditCategory('${cat.id}')">تعديل</button>
+            ${!cat.locked ? `<button type="button" class="btn-del" onclick="deleteCategory('${cat.id}')">حذف</button>` : ''}
+          </div>
+        `;
+        wrap.appendChild(row);
+      });
+    }
+
+    function formatNum(num) { return Number(num || 0).toLocaleString('en-US'); }
+    function getConvertedPriceText(amount, currency) {
+      const val = Number(amount) || 0, rate = Number(EXCHANGE_CONFIG.sarToYer) || 412;
+      if (currency === 'ريال سعودي') return `≈ ${formatNum(Math.round(val * rate))} ريال يمني`;
+      return `≈ ${formatNum(Math.round((val / rate) * 100) / 100)} ريال سعودي`;
+    }
+    function getColorHex(name) { return AVAILABLE_COLORS.find(c => c.name === name)?.hex || '#94a3b8'; }
+
+    function calcDiscountedPrice(rawPrice, product) {
+      const base = Math.max(0, Number(rawPrice) || 0);
+      const type = product?.discountType || 'none', val = Math.max(0, Number(product?.discountValue) || 0);
+      if (type === 'percent' && val > 0) return { base, final: Math.round(Math.max(0, base - (base * Math.min(100, val)) / 100) * 100) / 100, badge: `خصم ${val}%` };
+      if (type === 'amount' && val > 0) return { base, final: Math.round(Math.max(0, base - val) * 100) / 100, badge: `خصم ${val}` };
+      return { base, final: base, badge: '' };
+    }
+
+    function getEffectiveVariant(product, colorName) {
+      const basePrice = product.price || '0';
+      let image = product.image || '', rawPrice = basePrice, stock = '', note = '';
+      if (colorName && product.variants && product.variants[colorName]) {
+        const v = product.variants[colorName];
+        image = v.image || image;
+        if (v.price !== '' && v.price !== undefined) rawPrice = v.price;
+        stock = v.stock || ''; note = v.note || '';
+      }
+      const pricing = calcDiscountedPrice(rawPrice, product);
+      return { image, price: pricing.final, basePrice: pricing.base, badge: pricing.badge, stock, note };
+    }
+
+    function renderVariantEditors() {
+      const wrap = document.getElementById('variantEditorsWrap'); wrap.innerHTML = '';
+      if (!selectedAdminColors.length) return;
+      selectedAdminColors.forEach(colorName => {
+        const v = colorVariantsDraft[colorName] || { price: '', stock: '', note: '', image: '' };
+        const box = document.createElement('div'); box.className = 'variant-box';
+        box.innerHTML = `
+          <div class="variant-head">
+            <span class="chip-dot" style="background:${getColorHex(colorName)}"></span>
+            <span>بضاعة اللون: ${colorName}</span>
+            ${v.image ? `<img class="variant-preview-img" src="${v.image}" alt="${colorName}" style="margin-right:auto;">` : ''}
+          </div>
+          <div class="variant-grid">
+            <div><label style="margin-top:6px;">سعر اللون (اختياري)</label><input type="number" placeholder="نفس السعر الأساسي" value="${v.price || ''}" oninput="updateVariantField('${colorName}','price',this.value)" /></div>
+            <div><label style="margin-top:6px;">الكمية المتوفرة</label><input type="number" placeholder="مثال: 3" value="${v.stock || ''}" oninput="updateVariantField('${colorName}','stock',this.value)" /></div>
+          </div>
+          <label style="margin-top:6px;">ملاحظة للون (اختياري)</label><input placeholder="مثال: سوار ستانلس أو تطريز خاص" value="${v.note || ''}" oninput="updateVariantField('${colorName}','note',this.value)" />
+          <label style="margin-top:6px;">صورة خاصة بهذا اللون (اختياري)</label><input type="file" accept="image/*" onchange="handleVariantImage('${colorName}', this)" />
+        `;
+        wrap.appendChild(box);
+      });
+    }
+
+    function updateVariantField(colorName, field, value) { colorVariantsDraft[colorName] = { ...(colorVariantsDraft[colorName] || {}), [field]: value }; }
+    function handleVariantImage(colorName, inputEl) {
+      if (!inputEl.files || !inputEl.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = () => { updateVariantField(colorName, 'image', reader.result); renderVariantEditors(); };
+      reader.readAsDataURL(inputEl.files[0]);
+    }
+
+    function renderAdminColors() {
+      const wrap = document.getElementById('adminColorsGrid'); wrap.innerHTML = '';
+      AVAILABLE_COLORS.forEach(c => {
+        const active = selectedAdminColors.includes(c.name);
+        const btn = document.createElement('button'); btn.type = 'button';
+        btn.className = `color-chip ${active ? 'selected' : ''}`;
+        btn.innerHTML = `<span class="chip-dot" style="background:${c.hex}"></span>${c.name}`;
+        btn.onclick = () => {
+          if (active) { selectedAdminColors = selectedAdminColors.filter(x => x !== c.name); delete colorVariantsDraft[c.name]; }
+          else { selectedAdminColors = [...selectedAdminColors, c.name]; if (!colorVariantsDraft[c.name]) colorVariantsDraft[c.name] = { price: '', stock: '', note: '', image: '' }; }
+          renderAdminColors(); renderVariantEditors();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function selectCardColor(productId, colorName) { activeCardColorByProduct[productId] = colorName; renderProducts(); }
+
+    function renderShirtSizes(show) {
+      const wrap = document.getElementById('shirtSizeWrap'), grid = document.getElementById('shirtSizesGrid');
+      if (!show) { wrap.style.display = 'none'; selectedShirtSize = ''; return; }
+      wrap.style.display = 'block'; grid.innerHTML = '';
+      SHIRT_SIZES.forEach(sz => {
+        const active = selectedShirtSize === sz;
+        const btn = document.createElement('button'); btn.type = 'button';
+        btn.className = `size-chip ${active ? 'selected' : ''}`; btn.textContent = sz;
+        btn.onclick = () => { selectedShirtSize = sz; document.getElementById('sizeError').style.display = 'none'; renderShirtSizes(true); };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderCustomerColors(product) {
+      const wrap = document.getElementById('customerColorWrap'), grid = document.getElementById('customerColorsGrid'), infoBox = document.getElementById('variantInfoBox');
+      grid.innerHTML = '';
+      const colors = Array.isArray(product.colors) ? product.colors : [];
+      if (!colors.length) { wrap.style.display = 'none'; selectedCustomerColor = ''; infoBox.textContent = ''; return; }
+      wrap.style.display = 'block';
+      colors.forEach(colorName => {
+        const active = selectedCustomerColor === colorName;
+        const btn = document.createElement('button'); btn.type = 'button';
+        btn.className = `color-chip ${active ? 'selected' : ''}`;
+        btn.innerHTML = `<span class="chip-dot" style="background:${getColorHex(colorName)}"></span>${colorName}`;
+        btn.onclick = () => { selectedCustomerColor = colorName; document.getElementById('colorError').style.display = 'none'; renderCustomerColors(product); updateOrderSummaryText(); };
+        grid.appendChild(btn);
+      });
+      const v = getEffectiveVariant(product, selectedCustomerColor);
+      infoBox.textContent = [v.stock ? `المتوفر: ${v.stock}` : '', v.note ? `تفاصيل اللون: ${v.note}` : ''].filter(Boolean).join(' • ');
+    }
+
+    function updateOrderSummaryText() {
+      if (!selectedProduct) return;
+      const currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
+      const v = getEffectiveVariant(selectedProduct, selectedCustomerColor), discText = v.badge ? ` (${v.badge})` : '';
+      document.getElementById('orderSummary').textContent = `القسم: ${catLabel} | البضاعة: ${selectedProduct.name} | السعر: ${formatNum(v.price)} ${currency}${discText}`;
+      document.getElementById('orderAltPrice').textContent = getConvertedPriceText(v.price, currency);
+    }
+
+    function isAdminUnlocked() { return sessionStorage.getItem(ADMIN_KEY) === '1'; }
+    function syncAdminHeader() {
+      const unlocked = isAdminUnlocked();
+      document.getElementById('adminPageBtn').textContent = unlocked ? 'الإدارة' : '🔒 الإدارة';
+      document.getElementById('lockBtn').style.display = unlocked ? 'inline-block' : 'none';
+    }
+    function unlockAdminPrompt() {
+      const pin = prompt('أدخل رمز الإدارة:');
+      if (pin === STORE_CONFIG.adminPin) { sessionStorage.setItem(ADMIN_KEY, '1'); syncAdminHeader(); return true; }
+      if (pin !== null) alert('رمز الإدارة غير صحيح.');
+      return false;
+    }
+    function lockAdmin() { sessionStorage.removeItem(ADMIN_KEY); syncAdminHeader(); goHome(); }
+    function handleTitleTap() {
+      if (isAdminUnlocked()) { openAdminPage(); return; }
+      titleTaps += 1; clearTimeout(tapTimer); tapTimer = setTimeout(() => { titleTaps = 0; }, 900);
+      if (titleTaps >= 3) { titleTaps = 0; if (unlockAdminPrompt()) openAdminPage(); }
+    }
+    syncAdminHeader();
+
+    function showView(viewName, titleText) {
+      currentView = viewName;
+      document.getElementById('homeView').style.display = viewName === 'home' ? 'grid' : 'none';
+      document.getElementById('categoryView').style.display = viewName === 'category' ? 'block' : 'none';
+      document.getElementById('adminView').style.display = viewName === 'admin' ? 'block' : 'none';
+      document.getElementById('backBtn').style.display = viewName === 'home' ? 'none' : 'inline-block';
+      document.getElementById('headerTitle').textContent = titleText;
+    }
+    function goHome() { currentCat = null; showView('home', 'متجر الوليد الإلكتروني'); renderHomeCategories(); }
+    function openCategory(cat) { currentCat = cat; showView('category', getCategoryTitle(cat)); renderProducts(); }
+    function openAdminPage() { if (!isAdminUnlocked() && !unlockAdminPrompt()) return; showView('admin', 'صفحة الإدارة الخاصة'); renderAdminPage(); }
+
+    function setAdminFilter(filter) { adminFilter = filter; renderAdminFilterPills(); renderAdminProducts(); }
+    function renderAdminFilterPills() {
+      const wrap = document.getElementById('adminFilterPills');
+      wrap.innerHTML = `<button type="button" class="pill ${adminFilter === 'all' ? 'active' : ''}" onclick="setAdminFilter('all')">الكل</button>` +
+        categories.map(c => `<button type="button" class="pill ${adminFilter === c.id ? 'active' : ''}" onclick="setAdminFilter('${c.id}')">${c.title}</button>`).join('');
+    }
+
+    function renderAdminPage() {
+      const statsWrap = document.getElementById('adminStatsRow');
+      statsWrap.innerHTML = `<div class="stat-card"><div class="stat-num">${products.length}</div><div class="muted">إجمالي البضاعة</div></div>` +
+        categories.map(c => `<div class="stat-card"><div class="stat-num">${products.filter(p => p.category === c.id).length}</div><div class="muted">${c.title}</div></div>`).join('');
+      renderAdminCategoriesList();
+      renderAdminFilterPills();
+      renderAdminProducts();
+      renderAdminChannels();
+    }
+
+    function renderAdminProducts() {
+      const listEl = document.getElementById('adminProductsList'), emptyEl = document.getElementById('adminEmptyMsg');
+      const list = adminFilter === 'all' ? products : products.filter(p => p.category === adminFilter);
+      listEl.innerHTML = ''; emptyEl.style.display = list.length ? 'none' : 'block';
+      list.forEach(p => {
+        const catLabel = getCategoryTitle(p.category), currency = p.currency || 'ريال يمني';
+        const pricing = calcDiscountedPrice(p.price, p);
+        const discInfo = pricing.badge ? ` • ${pricing.badge} (${formatNum(pricing.final)} ${currency})` : '';
+        const row = document.createElement('div'); row.className = 'admin-item';
+        row.innerHTML = `
+          ${p.image ? `<img class="admin-thumb" src="${p.image}" alt="${p.name}">` : `<div class="admin-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">بدون صورة</div>`}
+          <div class="admin-meta"><div class="admin-meta-title">${p.name}</div><div class="admin-meta-sub">${catLabel} • ${formatNum(p.price)} ${currency}${discInfo}</div></div>
+          <div class="admin-item-actions"><button type="button" class="btn-edit" onclick="openEditModal(${p.id})">تعديل</button><button type="button" class="btn-del" onclick="deleteProductFromAdmin(${p.id})">حذف</button></div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function deleteProductFromAdmin(id) {
+      if (!isAdminUnlocked() || !confirm('هل أنت متأكد من حذف هذا المنتج؟')) return;
+      products = products.filter(p => p.id !== id); persistProducts(); renderHomeCategories(); renderAdminPage();
+    }
+
+    function renderAdminChannels() {
+      const listEl = document.getElementById('adminChannelsList'); listEl.innerHTML = '';
+      paymentChannels.forEach(ch => {
+        const row = document.createElement('div'); row.className = 'channel-item';
+        row.innerHTML = `<div><strong>${ch.name}</strong> <span class="muted">(${ch.type})</span>${ch.account ? `<div class="muted">${ch.account}</div>` : ''}</div>${ch.id !== 'rep' ? `<button type="button" class="btn-del" onclick="deletePaymentChannel('${ch.id}')">حذف</button>` : ''}`;
+        listEl.appendChild(row);
+      });
+    }
+
+    function addPaymentChannel() {
+      if (!isAdminUnlocked()) return;
+      const name = document.getElementById('chName').value.trim(), type = document.getElementById('chType').value, account = document.getElementById('chAccount').value.trim(), appUrl = document.getElementById('chAppUrl').value.trim();
+      if (!name) return;
+      const repIdx = paymentChannels.findIndex(c => c.id === 'rep');
+      const newCh = { id: 'ch_' + Date.now(), name, type, account, holder: 'متجر الوليد الإلكتروني', appUrl, appLabel: appUrl ? `الانتقال إلى ${name}` : '' };
+      if (repIdx >= 0) paymentChannels.splice(repIdx, 0, newCh); else paymentChannels.push(newCh);
+      persistChannels(); document.getElementById('chName').value = ''; document.getElementById('chAccount').value = ''; document.getElementById('chAppUrl').value = ''; renderAdminChannels();
+    }
+
+    function deletePaymentChannel(id) {
+      if (!isAdminUnlocked()) return;
+      paymentChannels = paymentChannels.filter(c => c.id !== id);
+      if (!paymentChannels.some(c => c.id === 'rep')) paymentChannels.push(DEFAULT_CHANNELS[1]);
+      persistChannels(); renderAdminChannels();
+    }
+
+    let pct = 0;
+    const bar = document.getElementById('bar'), pctEl = document.getElementById('pct'), splash = document.getElementById('splash');
+    const timer = setInterval(() => { pct += 5; bar.style.width = pct + '%'; pctEl.textContent = pct + '%'; if (pct >= 100) { clearInterval(timer); splash.style.opacity = '0'; setTimeout(() => splash.remove(), 400); } }, 60);
+
+    function getSelectedChannel() { return paymentChannels.find(c => c.id === selectedChannelId) || paymentChannels[0]; }
+    function renderChannels() {
+      const grid = document.getElementById('channelsGrid'); grid.innerHTML = '';
+      paymentChannels.forEach(ch => {
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = `channel-btn ${ch.id === selectedChannelId ? 'active' : ''}`;
+        btn.innerHTML = `${ch.name}<span class="channel-tag">${ch.type}</span>`;
+        btn.onclick = () => { selectedChannelId = ch.id; renderChannels(); renderChannelDetails(); }; grid.appendChild(btn);
+      });
+    }
+    function renderChannelDetails() {
+      const ch = getSelectedChannel(), box = document.getElementById('channelDetailsBox'), actions = document.getElementById('channelActions');
+      if (ch.id === 'rep') {
+        box.innerHTML = `<div><strong>لا تملك حساباً في البنوك أو الصرافات المضافة؟</strong></div><div class="muted" style="margin-top:4px;">تواصل مباشرة مع المندوب عبر واتساب لتحديد وسيلة الدفع المناسبة.</div>`;
+        actions.innerHTML = `<button type="button" class="btn btn-rep" onclick="sendWhatsAppOrder('تواصل مع المندوب لطلب وسيلة دفع بديلة')">التواصل مع المندوب عبر واتساب</button>`; return;
+      }
+      box.innerHTML = `<div><strong>الجهة:</strong> ${ch.name} (${ch.type})</div><div><strong>رقم الحساب / الصراف:</strong> <span id="activeAcc">${ch.account || 'غير محدد'}</span></div>${ch.holder ? `<div><strong>المستفيد:</strong> ${ch.holder}</div>` : ''}<button type="button" class="btn-copy" onclick="copyActiveAccount()">نسخ رقم الحساب</button><span id="copyMsg" class="muted" style="margin-right:8px;"></span>`;
+      let html = ch.appUrl ? `<button type="button" class="btn btn-bank" onclick="openChannelApp()">${ch.appLabel || 'فتح التطبيق'}</button>` : '';
+      html += `<button type="button" class="btn btn-wa" onclick="sendWhatsAppOrder('نعم، تم الإيداع (سأرفق الإيصال في واتساب)')">إرسال لواتساب: تم الإيداع</button><button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="sendWhatsAppOrder('لا، لم أودع بعد (بانتظار التأكيد)')">إرسال لواتساب: لم يودع بعد</button>`;
+      actions.innerHTML = html;
+    }
+    function openChannelApp() { if (!validateOrderInputs()) return; const ch = getSelectedChannel(); if (ch.appUrl) window.open(ch.appUrl, '_blank'); }
+    function copyActiveAccount() {
+      const ch = getSelectedChannel(), msgEl = document.getElementById('copyMsg'); if (!ch.account || !msgEl) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ch.account).then(() => { msgEl.textContent = 'تم النسخ'; }).catch(() => { msgEl.textContent = 'انسخه يدوياً'; }); else msgEl.textContent = 'انسخه يدوياً';
+    }
+
+    function applyZoomTransform() { document.getElementById('zoomImg').style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`; }
+    function resetZoom() { zoomScale = 1; panX = 0; panY = 0; applyZoomTransform(); }
+    function adjustZoom(delta) { zoomScale = Math.min(4, Math.max(1, Number((zoomScale + delta).toFixed(2)))); if (zoomScale === 1) { panX = 0; panY = 0; } applyZoomTransform(); }
+    function openZoomById(id) {
+      const p = products.find(item => item.id === id); if (!p) return;
+      const activeColor = activeCardColorByProduct[p.id] || (p.colors && p.colors[0]) || '';
+      const v = getEffectiveVariant(p, activeColor); if (!v.image) return;
+      zoomedProductId = p.id; document.getElementById('zoomTitle').textContent = activeColor ? `${p.name} (${activeColor})` : p.name;
+      document.getElementById('zoomImg').src = v.image; resetZoom(); document.getElementById('zoomModal').classList.add('open');
+    }
+    function closeZoomModal() { document.getElementById('zoomModal').classList.remove('open'); zoomedProductId = null; resetZoom(); }
+    function handleZoomBackdrop(e) { if (e.target.id === 'zoomStage' || e.target.id === 'zoomModal') closeZoomModal(); }
+    function orderFromZoom() { const id = zoomedProductId; closeZoomModal(); if (id) openOrderById(id); }
+
+    const zoomImgEl = document.getElementById('zoomImg');
+    zoomImgEl.addEventListener('pointerdown', (e) => { if (zoomScale <= 1) return; isDragging = true; dragStartX = e.clientX - panX; dragStartY = e.clientY - panY; zoomImgEl.classList.add('dragging'); zoomImgEl.setPointerCapture(e.pointerId); });
+    zoomImgEl.addEventListener('pointermove', (e) => { if (!isDragging) return; panX = e.clientX - dragStartX; panY = e.clientY - dragStartY; applyZoomTransform(); });
+    zoomImgEl.addEventListener('pointerup', () => { isDragging = false; zoomImgEl.classList.remove('dragging'); });
+    zoomImgEl.addEventListener('dblclick', () => { if (zoomScale > 1) resetZoom(); else { zoomScale = 2.2; applyZoomTransform(); } });
+
+    function validateOrderInputs() {
+      const name = document.getElementById('cName').value.trim(), nameErr = document.getElementById('nameError'), colorErr = document.getElementById('colorError'), sizeErr = document.getElementById('sizeError');
+      let ok = true;
+      if (!name) { nameErr.style.display = 'block'; ok = false; } else nameErr.style.display = 'none';
+      const productColors = Array.isArray(selectedProduct?.colors) ? selectedProduct.colors : [];
+      if (productColors.length > 0 && !selectedCustomerColor) { colorErr.style.display = 'block'; ok = false; } else colorErr.style.display = 'none';
+      const catObj = getCategoryObj(selectedProduct?.category);
+      if (catObj.hasShirtSizes && !selectedShirtSize) { sizeErr.style.display = 'block'; ok = false; } else sizeErr.style.display = 'none';
+      return ok ? name : null;
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid'), empty = document.getElementById('emptyMsg');
+      const list = products.filter(p => p.category === currentCat);
+      grid.innerHTML = ''; empty.style.display = list.length ? 'none' : 'block';
+      list.forEach(p => {
+        const currency = p.currency || 'ريال يمني', colors = Array.isArray(p.colors) ? p.colors : [];
+        const activeColor = activeCardColorByProduct[p.id] || colors[0] || '', v = getEffectiveVariant(p, activeColor);
+        const swatchesHtml = colors.length ? `<div class="swatches-preview">${colors.map(c => `<span class="swatch-dot ${c === activeColor ? 'active' : ''}" style="background:${getColorHex(c)}" title="${c}" onclick="selectCardColor(${p.id},'${c}')"></span>`).join('')}</div>` : '';
+        const stockText = [activeColor ? `اللون: ${activeColor}` : '', v.stock ? `متوفر: ${v.stock}` : '', v.note || ''].filter(Boolean).join(' • ');
+        const hasDiscount = Boolean(v.badge) && v.price < v.basePrice;
+        const card = document.createElement('div'); card.className = 'card';
+        card.innerHTML = `
+          ${v.image ? `<div class="img-wrap" onclick="openZoomById(${p.id})"><img src="${v.image}" alt="${p.name}">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;" class="muted">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}بدون صورة</div>`}
+          <div class="card-body">
+            <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
+            <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
+            <div class="alt-price">${getConvertedPriceText(v.price, currency)}</div>
+<div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById(${p.id})">شراء البضاعة</button></div>
+          </div>
+        `;          
+        grid.appendChild(card);
+      });
+    }
+
+    function openAddModal() {
+      if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
+      syncCategorySelects();
+      editingProductId = null; draftDefaultImage = '';
+      document.getElementById('addModalTitle').textContent = 'إضافة بضاعة جديدة';
+      document.getElementById('pCat').value = currentCat || categories[0]?.id || 'watches';
+      document.getElementById('pName').value = ''; document.getElementById('pDesc').value = ''; document.getElementById('pPrice').value = '';
+      document.getElementById('pCurrency').value = 'ريال يمني'; document.getElementById('pDiscountType').value = 'none'; document.getElementById('pDiscountValue').value = '';
+      document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
+      renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+    }
+
+    function openEditModal(id) {
+      if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
+      syncCategorySelects();
+      const p = products.find(item => item.id === id); if (!p) return;
+      editingProductId = p.id; draftDefaultImage = p.image || '';
+      document.getElementById('addModalTitle').textContent = 'تعديل البضاعة';
+      document.getElementById('pCat').value = p.category || categories[0]?.id || 'watches'; document.getElementById('pName').value = p.name || ''; document.getElementById('pDesc').value = p.desc || '';
+      document.getElementById('pPrice').value = p.price || ''; document.getElementById('pCurrency').value = p.currency || 'ريال يمني';
+      document.getElementById('pDiscountType').value = p.discountType || 'none'; document.getElementById('pDiscountValue').value = p.discountValue || '';
+      document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
+      selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { ...(p.variants?.[c] || {}) }; });
+      renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+    }
+
+    function closeAddModal() { document.getElementById('addModal').classList.remove('open'); editingProductId = null; }
+
+    function saveProduct() {
+      const cat = document.getElementById('pCat').value, name = document.getElementById('pName').value.trim(), desc = document.getElementById('pDesc').value.trim();
+      const price = document.getElementById('pPrice').value.trim() || '0', currency = document.getElementById('pCurrency').value || 'ريال يمني';
+      const discountType = document.getElementById('pDiscountType').value || 'none', discountValue = document.getElementById('pDiscountValue').value.trim() || '';
+      const colors = [...selectedAdminColors], variants = {}; colors.forEach(c => { variants[c] = { ...(colorVariantsDraft[c] || {}) }; });
+      const fileInput = document.getElementById('pImage'), errEl = document.getElementById('saveError');
+      if (!name) { errEl.textContent = 'اكتب اسم البضاعة أولاً.'; errEl.style.display = 'block'; return; }
+
+      const commitSave = (imgData) => {
+        const prevProducts = [...products];
+        const record = { id: editingProductId || Date.now(), category: cat, name, desc, price, currency, discountType, discountValue, colors, variants, image: imgData };
+        products = editingProductId ? products.map(item => item.id === editingProductId ? record : item) : [...products, record];
+        if (!persistProducts()) { products = prevProducts; errEl.textContent = 'حجم الصور كبير جداً على التخزين المحلي، جرّب صوراً أصغر.'; errEl.style.display = 'block'; return; }
+        errEl.style.display = 'none'; closeAddModal(); renderHomeCategories();
+        if (currentView === 'category' && currentCat === cat) renderProducts(); if (currentView === 'admin') renderAdminPage();
+      };
+      if (fileInput.files && fileInput.files[0]) { const reader = new FileReader(); reader.onload = () => commitSave(reader.result); reader.readAsDataURL(fileInput.files[0]); } else commitSave(draftDefaultImage);
+    }
+
+    function openOrderById(id) {
+      try {
+        const product = products.find(p => p.id === id); if (!product) return;
+        selectedProduct = product; const colors = Array.isArray(product.colors) ? product.colors : [];
+        selectedCustomerColor = activeCardColorByProduct[id] || (colors.length === 1 ? colors[0] : ''); selectedShirtSize = '';
+        const copyMsgEl = document.getElementById('copyMsg'); if (copyMsgEl) copyMsgEl.textContent = '';
+        ['nameError', 'colorError', 'sizeError'].forEach(elId => { const el = document.getElementById(elId); if (el) el.style.display = 'none'; });
+        renderCustomerColors(product);
+        const catObj = getCategoryObj(product.category);
+        renderShirtSizes(Boolean(catObj.hasShirtSizes));
+        updateOrderSummaryText();
+        if (!Array.isArray(paymentChannels) || !paymentChannels.length) paymentChannels = [...DEFAULT_CHANNELS];
+        selectedChannelId = paymentChannels[0].id; renderChannels(); renderChannelDetails();
+        const modal = document.getElementById('orderModal'); if (modal) modal.classList.add('open');
+      } catch (err) {
+        console.error('openOrderById error:', err);
+        alert('تعذر فتح نافذة الطلب.');
+      }
+    }
+    function closeOrderModal() { document.getElementById('orderModal').classList.remove('open'); }
+
+    function sendWhatsAppOrder(statusText) {
+      const name = validateOrderInputs(); if (!name || !selectedProduct) return;
+      const note = document.getElementById('cNote').value.trim(), currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
+      const v = getEffectiveVariant(selectedProduct, selectedCustomerColor), ch = getSelectedChannel(), altPrice = getConvertedPriceText(v.price, currency);
+      const cNoteEl = document.getElementById('cNote');
+const cNoteErr = document.getElementById('cNoteError');
+const cleanNote = (typeof note === 'string' ? note : (cNoteEl ? cNoteEl.value : '')).trim();
+
+if (!cleanNote) {
+  if (cNoteErr) cNoteErr.style.display = 'block';
+  if (cNoteEl) {
+    cNoteEl.style.borderColor = '#dc2626';
+    cNoteEl.focus();
+  }
+  return;
+}
+
+if (cNoteErr) cNoteErr.style.display = 'none';
+if (cNoteEl) cNoteEl.style.borderColor = '';
+const rawColorImg =
+  (v && (v.image || v.img || v.photo || (Array.isArray(v.images) && v.images[0]))) ||
+  (selectedProduct && (selectedProduct.image || selectedProduct.img || selectedProduct.photo)) ||
+  '';
+
+const colorImgUrl =
+  rawColorImg && !String(rawColorImg).startsWith('data:')
+    ? new URL(rawColorImg, window.location.href).href
+    : '';
+const msg = [
+  'طلب جديد - متجر الوليد الإلكتروني',
+  `الاسم: ${name}`,
+  `القسم: ${catLabel}`,
+  `البضاعة: ${selectedProduct.name}`,
+  selectedCustomerColor ? `اللون المختار: ${selectedCustomerColor}` : '',
+  selectedShirtSize ? `مقاس الشميز: ${selectedShirtSize}` : '',
+  v.note ? `تفاصيل اللون: ${v.note}` : '',
+  selectedProduct.desc ? `الوصف: ${selectedProduct.desc}` : '',
+  `السعر: ${formatNum(v.price)} ${currency} (${altPrice})`,
+  `طريقة الدفع: (${ch.type}) ${ch.name}`,
+  `الحالة: ${statusText}`,
+  cleanNote ? `العنوان: ${cleanNote}` : '',
+]
+  .filter(Boolean)
+    .join('\n') + (colorImgUrl ? '\nIMG: ' + colorImgUrl : ''); window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    syncCategorySelects();
+    renderHomeCategories();
+  </script>
+</body>
+</html>
