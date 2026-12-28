@@ -46,7 +46,8 @@
     }
     #splash h1 { margin: 0 0 20px; font-size: 26px; }
     .splash-logo {
-      width: 112px; height: 112px; object-fit: contain;
+      width: 112px; height: 112px
+    ; object-fit: contain;
       border-radius: 24px; margin-bottom: 14px;
       background: #fff; padding: 6px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
@@ -1199,7 +1200,7 @@
     }
     function closeOrderModal() { document.getElementById('orderModal').classList.remove('open'); }
 
-    function sendWhatsAppOrder(statusText) {
+        async function sendWhatsAppOrder(statusText) {
       const name = validateOrderInputs(); if (!name || !selectedProduct) return;
       const note = document.getElementById('cNote').value.trim(), currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
       const v = getEffectiveVariant(selectedProduct, selectedCustomerColor), ch = getSelectedChannel(), altPrice = getConvertedPriceText(v.price, currency);
@@ -1218,15 +1219,12 @@
 
       if (cNoteErr) cNoteErr.style.display = 'none';
       if (cNoteEl) cNoteEl.style.borderColor = '';
+
       const rawColorImg =
         (v && (v.image || v.img || v.photo || (Array.isArray(v.images) && v.images[0]))) ||
         (selectedProduct && (selectedProduct.image || selectedProduct.img || selectedProduct.photo)) ||
         '';
 
-      const colorImgUrl =
-        rawColorImg && !String(rawColorImg).startsWith('data:')
-          ? new URL(rawColorImg, window.location.href).href
-          : '';
       const msg = [
         'طلب جديد - متجر الوليد الإلكتروني',
         `الاسم: ${name}`,
@@ -1242,10 +1240,31 @@
         cleanNote ? `العنوان: ${cleanNote}` : '',
       ]
         .filter(Boolean)
-        .join('\n') + (colorImgUrl ? '\nIMG: ' + colorImgUrl : '');
-      window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
+        .join('\n');
 
+      // محاولة إرفاق الصورة فعلياً عبر مشاركة الجوال (خصوصاً لصور Base64 المرفوعة من الجهاز)
+      if (rawColorImg && navigator.share && navigator.canShare) {
+        try {
+          const resp = await fetch(rawColorImg);
+          const blob = await resp.blob();
+          const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+          const file = new File([blob], `product.${ext}`, { type: blob.type || 'image/jpeg' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ text: msg, files: [file] });
+            return;
+          }
+        } catch (_) {
+          // fallback إلى wa.me بالأسفل
+        }
+      }
+
+      const colorImgUrl =
+        rawColorImg && !String(rawColorImg).startsWith('data:')
+          ? new URL(rawColorImg, window.location.href).href
+          : '';
+      const finalMsg = msg + (colorImgUrl ? '\nIMG: ' + colorImgUrl : '');
+      window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(finalMsg)}`, '_blank');
+    }
     // ربط الدوال المستدعاة من سمات HTML (onclick / onchange / oninput) بنطاق module
     Object.assign(window, {
       handleTitleTap,
