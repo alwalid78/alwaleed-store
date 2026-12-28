@@ -281,7 +281,7 @@
 <body>
 
   <div id="splash">
-<img src="img/logo.png?v=2" alt="متجر الوليد الإلكتروني" class="splash-logo" />
+    <img src="img/logo.png?v=2" alt="متجر الوليد الإلكتروني" class="splash-logo" />
     <h1>متجر الوليد الإلكتروني</h1>
     <div class="bar-wrap"><div class="bar" id="bar"></div></div>
     <div id="pct">0%</div>
@@ -289,7 +289,7 @@
 
   <header>
     <div class="brand-wrap">
-<img src="img/logo.png?v=2" alt="شعار المتجر" class="header-logo" />
+      <img src="img/logo.png?v=2" alt="شعار المتجر" class="header-logo" />
       <h2 id="headerTitle" onclick="handleTitleTap()">متجر الوليد الإلكتروني</h2>
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -489,8 +489,8 @@
       <div id="channelDetailsBox" class="bank-box"></div>
 
       <label>العنوان (إجباري)</label>
-      <textarea id="cNote" rows="2" placeholder="المدينة و المنطقة"required></textarea>
-<div id="cNoteError" class="field-error" style="display:none;color:#dc2626;font-size:13px;margin-top:4px;">يرجى كتابة العنوان أولاً.</div>
+      <textarea id="cNote" rows="2" placeholder="المدينة و المنطقة" required></textarea>
+      <div id="cNoteError" class="field-error" style="display:none;color:#dc2626;font-size:13px;margin-top:4px;">يرجى كتابة العنوان أولاً.</div>
       <div id="channelActions" class="row" style="flex-direction:column;"></div>
 
       <div class="row">
@@ -499,7 +499,32 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBV4nmAY1Nz5eKx_fuckwosNvH7N7jc3Ls",
+      authDomain: "alwaleed-store-a6a9a.firebaseapp.com",
+      projectId: "alwaleed-store-a6a9a",
+      storageBucket: "alwaleed-store-a6a9a.firebasestorage.app",
+      messagingSenderId: "824701091172",
+      appId: "1:824701091172:web:568645ed50a7651c4b4e71",
+      measurementId: "G-Y45W08343H"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_) {}
+    const db = getFirestore(app);
+
+    const STORE_DOC_REF = doc(db, 'store_config', 'alwaleed_main');
+
     const DEFAULT_CATEGORIES = [
       {
         id: 'watches',
@@ -589,17 +614,83 @@
     let selectedAdminColors = [], colorVariantsDraft = {}, activeCardColorByProduct = {};
     let selectedCustomerColor = '', selectedShirtSize = '', titleTaps = 0, tapTimer = null;
     let zoomScale = 1, panX = 0, panY = 0, isDragging = false, dragStartX = 0, dragStartY = 0;
+    let isRemoteUpdating = false;
+
+    function refreshAllViews() {
+      syncCategorySelects();
+      renderHomeCategories();
+      if (currentView === 'category' && currentCat) renderProducts();
+      if (currentView === 'admin') renderAdminPage();
+    }
+
+    async function syncStoreToCloud() {
+      if (isRemoteUpdating) return true;
+      try {
+        await setDoc(STORE_DOC_REF, {
+          categories,
+          products,
+          paymentChannels,
+          updatedAt: Date.now()
+        }, { merge: true });
+        return true;
+      } catch (err) {
+        console.error('Firestore sync error:', err);
+        return false;
+      }
+    }
+
+    function persistCategories() {
+      let localOk = false;
+      try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); localOk = true; } catch (_) { localOk = false; }
+      syncStoreToCloud();
+      return localOk;
+    }
+    function persistProducts() {
+      let localOk = false;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); localOk = true; } catch (_) { localOk = false; }
+      syncStoreToCloud();
+      return localOk;
+    }
+    function persistChannels() {
+      try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(paymentChannels)); } catch (_) {}
+      syncStoreToCloud();
+    }
+
+    onSnapshot(STORE_DOC_REF, (snap) => {
+      if (!snap.exists()) {
+        syncStoreToCloud();
+        return;
+      }
+      const data = snap.data() || {};
+      isRemoteUpdating = true;
+      try {
+        if (Array.isArray(data.categories) && data.categories.length) {
+          categories = data.categories;
+          try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); } catch (_) {}
+        }
+        if (Array.isArray(data.products)) {
+          products = data.products;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+        }
+        if (Array.isArray(data.paymentChannels) && data.paymentChannels.length) {
+          paymentChannels = data.paymentChannels;
+          if (!paymentChannels.some(c => c.id === selectedChannelId)) {
+            selectedChannelId = paymentChannels[0].id;
+          }
+          try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(paymentChannels)); } catch (_) {}
+        }
+        refreshAllViews();
+      } finally {
+        isRemoteUpdating = false;
+      }
+    }, (err) => {
+      console.error('Firestore listener error:', err);
+    });
 
     function getCategoryObj(catId) {
       return categories.find(c => c.id === catId) || categories[0] || { id: catId, title: 'القسم', hasShirtSizes: false };
     }
     function getCategoryTitle(catId) { return getCategoryObj(catId).title; }
-
-    function persistCategories() {
-      try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); return true; } catch (_) { return false; }
-    }
-    function persistProducts() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); return true; } catch (_) { return false; } }
-    function persistChannels() { try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(paymentChannels)); } catch (_) {} }
 
     function renderHomeCategories() {
       const homeEl = document.getElementById('homeView');
@@ -688,17 +779,10 @@
         const id = 'cat_' + Date.now();
         categories = [...categories, { id, title, color, bg, hasShirtSizes, logo: draftCategoryImage, locked: false }];
       }
-      if (!persistCategories()) {
-        categories = prevCats;
-        errEl.textContent = 'حجم صورة الفئة كبير على التخزين المحلي، جرّب صورة أصغر.';
-        errEl.style.display = 'block';
-        return;
-      }
+      persistCategories();
       errEl.style.display = 'none';
       resetCategoryForm();
-      syncCategorySelects();
-      renderHomeCategories();
-      renderAdminPage();
+      refreshAllViews();
     }
 
     function deleteCategory(catId) {
@@ -713,9 +797,7 @@
       if (adminFilter === catId) adminFilter = 'all';
       persistCategories();
       persistProducts();
-      syncCategorySelects();
-      renderHomeCategories();
-      renderAdminPage();
+      refreshAllViews();
     }
 
     function renderAdminCategoriesList() {
@@ -926,7 +1008,9 @@
 
     function deleteProductFromAdmin(id) {
       if (!isAdminUnlocked() || !confirm('هل أنت متأكد من حذف هذا المنتج؟')) return;
-      products = products.filter(p => p.id !== id); persistProducts(); renderHomeCategories(); renderAdminPage();
+      products = products.filter(p => p.id !== id);
+      persistProducts();
+      refreshAllViews();
     }
 
     function renderAdminChannels() {
@@ -1033,9 +1117,9 @@
             <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
             <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
             <div class="alt-price">${getConvertedPriceText(v.price, currency)}</div>
-<div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById(${p.id})">شراء البضاعة</button></div>
+            <div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById(${p.id})">شراء البضاعة</button></div>
           </div>
-        `;          
+        `;
         grid.appendChild(card);
       });
     }
@@ -1076,13 +1160,20 @@
       const fileInput = document.getElementById('pImage'), errEl = document.getElementById('saveError');
       if (!name) { errEl.textContent = 'اكتب اسم البضاعة أولاً.'; errEl.style.display = 'block'; return; }
 
-      const commitSave = (imgData) => {
+      const commitSave = async (imgData) => {
         const prevProducts = [...products];
         const record = { id: editingProductId || Date.now(), category: cat, name, desc, price, currency, discountType, discountValue, colors, variants, image: imgData };
         products = editingProductId ? products.map(item => item.id === editingProductId ? record : item) : [...products, record];
-        if (!persistProducts()) { products = prevProducts; errEl.textContent = 'حجم الصور كبير جداً على التخزين المحلي، جرّب صوراً أصغر.'; errEl.style.display = 'block'; return; }
-        errEl.style.display = 'none'; closeAddModal(); renderHomeCategories();
-        if (currentView === 'category' && currentCat === cat) renderProducts(); if (currentView === 'admin') renderAdminPage();
+        persistProducts();
+        const cloudOk = await syncStoreToCloud();
+        if (!cloudOk) {
+          errEl.textContent = 'تم الحفظ محلياً، لكن تعذر رفع التحديث إلى Firestore (قد يكون حجم الصور كبيراً).';
+          errEl.style.display = 'block';
+        } else {
+          errEl.style.display = 'none';
+        }
+        closeAddModal();
+        refreshAllViews();
       };
       if (fileInput.files && fileInput.files[0]) { const reader = new FileReader(); reader.onload = () => commitSave(reader.result); reader.readAsDataURL(fileInput.files[0]); } else commitSave(draftDefaultImage);
     }
@@ -1113,46 +1204,82 @@
       const note = document.getElementById('cNote').value.trim(), currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
       const v = getEffectiveVariant(selectedProduct, selectedCustomerColor), ch = getSelectedChannel(), altPrice = getConvertedPriceText(v.price, currency);
       const cNoteEl = document.getElementById('cNote');
-const cNoteErr = document.getElementById('cNoteError');
-const cleanNote = (typeof note === 'string' ? note : (cNoteEl ? cNoteEl.value : '')).trim();
+      const cNoteErr = document.getElementById('cNoteError');
+      const cleanNote = (typeof note === 'string' ? note : (cNoteEl ? cNoteEl.value : '')).trim();
 
-if (!cleanNote) {
-  if (cNoteErr) cNoteErr.style.display = 'block';
-  if (cNoteEl) {
-    cNoteEl.style.borderColor = '#dc2626';
-    cNoteEl.focus();
-  }
-  return;
-}
+      if (!cleanNote) {
+        if (cNoteErr) cNoteErr.style.display = 'block';
+        if (cNoteEl) {
+          cNoteEl.style.borderColor = '#dc2626';
+          cNoteEl.focus();
+        }
+        return;
+      }
 
-if (cNoteErr) cNoteErr.style.display = 'none';
-if (cNoteEl) cNoteEl.style.borderColor = '';
-const rawColorImg =
-  (v && (v.image || v.img || v.photo || (Array.isArray(v.images) && v.images[0]))) ||
-  (selectedProduct && (selectedProduct.image || selectedProduct.img || selectedProduct.photo)) ||
-  '';
+      if (cNoteErr) cNoteErr.style.display = 'none';
+      if (cNoteEl) cNoteEl.style.borderColor = '';
+      const rawColorImg =
+        (v && (v.image || v.img || v.photo || (Array.isArray(v.images) && v.images[0]))) ||
+        (selectedProduct && (selectedProduct.image || selectedProduct.img || selectedProduct.photo)) ||
+        '';
 
-const colorImgUrl =
-  rawColorImg && !String(rawColorImg).startsWith('data:')
-    ? new URL(rawColorImg, window.location.href).href
-    : '';
-const msg = [
-  'طلب جديد - متجر الوليد الإلكتروني',
-  `الاسم: ${name}`,
-  `القسم: ${catLabel}`,
-  `البضاعة: ${selectedProduct.name}`,
-  selectedCustomerColor ? `اللون المختار: ${selectedCustomerColor}` : '',
-  selectedShirtSize ? `مقاس الشميز: ${selectedShirtSize}` : '',
-  v.note ? `تفاصيل اللون: ${v.note}` : '',
-  selectedProduct.desc ? `الوصف: ${selectedProduct.desc}` : '',
-  `السعر: ${formatNum(v.price)} ${currency} (${altPrice})`,
-  `طريقة الدفع: (${ch.type}) ${ch.name}`,
-  `الحالة: ${statusText}`,
-  cleanNote ? `العنوان: ${cleanNote}` : '',
-]
-  .filter(Boolean)
-    .join('\n') + (colorImgUrl ? '\nIMG: ' + colorImgUrl : ''); window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+      const colorImgUrl =
+        rawColorImg && !String(rawColorImg).startsWith('data:')
+          ? new URL(rawColorImg, window.location.href).href
+          : '';
+      const msg = [
+        'طلب جديد - متجر الوليد الإلكتروني',
+        `الاسم: ${name}`,
+        `القسم: ${catLabel}`,
+        `البضاعة: ${selectedProduct.name}`,
+        selectedCustomerColor ? `اللون المختار: ${selectedCustomerColor}` : '',
+        selectedShirtSize ? `مقاس الشميز: ${selectedShirtSize}` : '',
+        v.note ? `تفاصيل اللون: ${v.note}` : '',
+        selectedProduct.desc ? `الوصف: ${selectedProduct.desc}` : '',
+        `السعر: ${formatNum(v.price)} ${currency} (${altPrice})`,
+        `طريقة الدفع: (${ch.type}) ${ch.name}`,
+        `الحالة: ${statusText}`,
+        cleanNote ? `العنوان: ${cleanNote}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n') + (colorImgUrl ? '\nIMG: ' + colorImgUrl : '');
+      window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(msg)}`, '_blank');
     }
+
+    // ربط الدوال المستدعاة من سمات HTML (onclick / onchange / oninput) بنطاق module
+    Object.assign(window, {
+      handleTitleTap,
+      goHome,
+      openAdminPage,
+      lockAdmin,
+      handleCategoryImageFile,
+      saveCategory,
+      resetCategoryForm,
+      openEditCategory,
+      deleteCategory,
+      openAddModal,
+      openEditModal,
+      closeAddModal,
+      saveProduct,
+      closeOrderModal,
+      handleZoomBackdrop,
+      closeZoomModal,
+      adjustZoom,
+      resetZoom,
+      orderFromZoom,
+      setAdminFilter,
+      deleteProductFromAdmin,
+      addPaymentChannel,
+      deletePaymentChannel,
+      openChannelApp,
+      copyActiveAccount,
+      sendWhatsAppOrder,
+      updateVariantField,
+      handleVariantImage,
+      selectCardColor,
+      openOrderById,
+      openZoomById
+    });
 
     syncCategorySelects();
     renderHomeCategories();
