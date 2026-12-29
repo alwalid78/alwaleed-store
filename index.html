@@ -1498,7 +1498,53 @@
       toggleSideDrawer(false);
       showView('about', 'حول المتجر');
     }
+    let pct = 0;
+    let loaderTimer = null;
 
+    function startLoadingAfterWelcome() {
+      const gateEl = document.getElementById('welcomeGate');
+      const splashEl = document.getElementById('splash');
+      const bar = document.getElementById('bar');
+      const pctEl = document.getElementById('pct');
+
+      if (gateEl) gateEl.classList.add('is-hidden');
+      if (splashEl) {
+        splashEl.style.display = 'flex';
+        splashEl.classList.remove('is-hidden');
+        splashEl.classList.add('is-active');
+      }
+
+      pct = 0;
+      if (bar) bar.style.width = '0%';
+      if (pctEl) pctEl.textContent = '0%';
+
+      if (loaderTimer) clearInterval(loaderTimer);
+      loaderTimer = setInterval(() => {
+        pct = Math.min(100, pct + 5);
+        if (bar) bar.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (pct >= 100) {
+          clearInterval(loaderTimer);
+          setTimeout(() => {
+            if (typeof enterStoreFromSplash === 'function') {
+              enterStoreFromSplash();
+            } else if (splashEl) {
+              splashEl.classList.remove('is-active');
+              splashEl.classList.add('is-hidden');
+              setTimeout(() => { splashEl.style.display = 'none'; }, 350);
+            }
+          }, 220);
+        }
+      }, 60);
+    }
+
+    window.startLoadingAfterWelcome = startLoadingAfterWelcome;
+
+    (function bindWelcomeGate() {
+      const btn = document.getElementById('enterGateBtn');
+      if (!btn) return;
+      btn.addEventListener('click', startLoadingAfterWelcome);
+    })();
     Object.assign(window, {
       handleTitleTap,
       goHome,
@@ -1541,48 +1587,6 @@
 
     syncCategorySelects();
     renderHomeCategories();
-
-    let pct = 0;
-    let loaderTimer = null;
-
-    function enterStoreFromSplash() {
-      const splashEl = document.getElementById('splash');
-      if (!splashEl) return;
-      splashEl.classList.remove('is-active');
-      splashEl.classList.add('is-hidden');
-      setTimeout(() => { splashEl.style.display = 'none'; }, 350);
-    }
-
-    function startLoadingAfterWelcome() {
-      const gateEl = document.getElementById('welcomeGate');
-      const splashEl = document.getElementById('splash');
-      const bar = document.getElementById('bar');
-      const pctEl = document.getElementById('pct');
-
-      if (gateEl) gateEl.classList.add('is-hidden');
-      if (splashEl) {
-        splashEl.style.display = 'flex';
-        splashEl.classList.remove('is-hidden');
-        splashEl.classList.add('is-active');
-      }
-
-      pct = 0;
-      if (bar) bar.style.width = '0%';
-      if (pctEl) pctEl.textContent = '0%';
-
-      if (loaderTimer) clearInterval(loaderTimer);
-      loaderTimer = setInterval(() => {
-        pct = Math.min(100, pct + 5);
-        if (bar) bar.style.width = pct + '%';
-        if (pctEl) pctEl.textContent = pct + '%';
-        if (pct >= 100) {
-          clearInterval(loaderTimer);
-          setTimeout(enterStoreFromSplash, 220);
-        }
-      }, 60);
-    }
-
-    window.startLoadingAfterWelcome = startLoadingAfterWelcome;
  </script>
 </body>
 </html>
