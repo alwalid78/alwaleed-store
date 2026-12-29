@@ -514,7 +514,8 @@
       <label>الألوان المتوفرة لدينا (اختر الألوان الموجودة فقط)</label>
       <div id="adminColorsGrid" class="color-picker-grid"></div>
 
-      <div id="variantEditorsWrap"></div>
+
+    <div id="variantEditorsWrap"></div>
 
       <label>صورة البضاعة الافتراضية من جهازك</label>
       <input id="pImage" type="file" accept="image/*" />
@@ -571,18 +572,19 @@
   <a id="contactIgLink" href="https://www.instagram.com/l.i.d.o.s/" target="_blank" rel="noopener noreferrer" class="btn btn-bank" style="display:block; text-decoration:none; margin-bottom:14px;">فتح الإنستقرام</a>
 
   <p class="muted" dir="ltr" style="margin:0 0 6px;">00967784073815</p>
-  <div class="row" style="margin-top:6px;">
-    <a href="tel:00967784073815" class="btn btn-bank" style="flex:1; text-decoration:none;">اتصال</a>
-    <a id="contactWaLink" href="https://wa.me/967784073815" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="flex:1; text-decoration:none;">واتساب</a>
-<div id="aboutView" style="display:none; background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; text-align:center;">
-  <h3 style="margin:0 0 10px; color:var(--primary-dark);">حول المتجر</h3>
-  <p class="muted" style="margin:0 0 12px; line-height:1.7;">
-    متجر الوليد الإلكتروني لتوفير المنتجات والأقسام المختارة بسهولة، مع إمكانية التواصل المباشر عبر الإنستقرام أو الواتساب أو الاتصال.
-  </p>
-  <button type="button" onclick="openContactPage()" class="btn btn-bank" style="width:100%;">الانتقال إلى تواصل معنا</button>
-</div>
-
+      <div class="row" style="margin-top:6px;">
+      <a href="tel:00967784073815" class="btn btn-bank">اتصال</a>
+      <a id="contactWaLink" href="https://wa.me/967784073815" target="_blank" class="btn btn-wa">واتساب</a>
+    </div>
   </div>
+
+  <div id="aboutView" style="display:none; background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; text-align:center;">
+    <h3 style="margin:0 0 10px; color:var(--primary-dark);">حول المتجر</h3>
+    <p class="muted" style="margin:0; line-height:1.8;">
+     متجر الوليد الإلكتروني وجهتك السريعة لتصفح المنتجات والأقسام المختارة بسهولة، مع عرض واضح للتفاصيل والأسعار وطرق الدفع المعتمدة لتجربة تسوق مريحة وموثوقة لأول مرة في وادي دوعن.
+    </p>
+  </div>
+
 </div>
 
   <script type="module">
@@ -1405,6 +1407,7 @@ function openContactPage() {
   document.getElementById('homeView').style.display = 'none';
   document.getElementById('categoryView').style.display = 'none';
   document.getElementById('adminView').style.display = 'none';
+  document.getElementById('aboutView').style.display = 'none';
   document.getElementById('contactView').style.display = 'block';
   document.getElementById('backBtn').style.display = 'inline-block';
   document.getElementById('headerTitle').textContent = 'تواصل معنا';
