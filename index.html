@@ -340,21 +340,17 @@
   <div id="sideDrawerBackdrop" class="side-drawer-backdrop" onclick="toggleSideDrawer(false)"></div>
 
   <!-- القائمة الجانبية -->
-  <aside id="sideDrawer" class="side-drawer">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-      <strong style="font-size:18px;">القائمة</strong>
-      <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; font-size:22px; cursor:pointer;">✕</button>
-    </div>
-    <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
-      الرئيسية
-    </button>
-    <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
-      مشاركة رابط المتجر
-    </button>
-    <button type="button" onclick="openAdminPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:none; border-radius:10px; background:#f3f4f6; cursor:pointer;">
-      لوحة التحكم
-    </button>
-  </aside>
+  <aside id="sideDrawer" class="side-drawer" style="padding:0; background:linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);">
+  <div style="background:linear-gradient(90deg, var(--primary-dark), var(--primary)); color:#fff; padding:16px; display:flex; justify-content:space-between; align-items:center;">
+    <strong style="font-size:18px;">القائمة</strong>
+    <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; color:#fff; font-size:22px; cursor:pointer;">✕</button>
+  </div>
+  <div style="padding:16px;">
+    <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">الرئيسية</button>
+    <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">مشاركة رابط المتجر</button>
+    <button type="button" onclick="openContactPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">تواصل معنا</button>
+  </div>
+</aside>
 
   <header>
     <div class="brand-wrap">
@@ -567,6 +563,18 @@
       </div>
     </div>
   </div>
+<div id="contactView" style="display:none; background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; text-align:center;">
+  <h3 style="margin:0 0 12px; color:var(--primary-dark);">تواصل معنا</h3>
+
+  <p class="muted" style="margin:0 0 6px;">@l.i.d.o.s</p>
+  <a id="contactIgLink" href="https://www.instagram.com/l.i.d.o.s/" target="_blank" rel="noopener noreferrer" class="btn btn-bank" style="display:block; text-decoration:none; margin-bottom:14px;">فتح الإنستقرام</a>
+
+  <p class="muted" dir="ltr" style="margin:0 0 6px;">00967784073815</p>
+  <div class="row" style="margin-top:6px;">
+    <a href="tel:00967784073815" class="btn btn-bank" style="flex:1; text-decoration:none;">اتصال</a>
+    <a id="contactWaLink" href="https://wa.me/967784073815" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="flex:1; text-decoration:none;">واتساب</a>
+  </div>
+</div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -1374,6 +1382,24 @@
       drawer.classList.toggle('open', shouldOpen);
       backdrop.classList.toggle('open', shouldOpen);
     }
+const CONTACT_LINKS = {
+  instagramUrl: 'https://www.instagram.com/l.i.d.o.s/',
+  whatsappUrl: 'https://wa.me/967784073815'
+};
+
+function openContactPage() {
+  const igEl = document.getElementById('contactIgLink');
+  const waEl = document.getElementById('contactWaLink');
+  if (igEl) igEl.href = CONTACT_LINKS.instagramUrl;
+  if (waEl) waEl.href = CONTACT_LINKS.whatsappUrl;
+
+  document.getElementById('homeView').style.display = 'none';
+  document.getElementById('categoryView').style.display = 'none';
+  document.getElementById('adminView').style.display = 'none';
+  document.getElementById('contactView').style.display = 'block';
+  document.getElementById('backBtn').style.display = 'inline-block';
+  document.getElementById('headerTitle').textContent = 'تواصل معنا';
+}
 
     Object.assign(window, {
       handleTitleTap,
@@ -1409,7 +1435,8 @@
       openZoomById,
       shareStoreLink,
       enterStoreFromSplash,
-      toggleSideDrawer
+      toggleSideDrawer,
+      openContactPage
     });
 
     syncCategorySelects();
