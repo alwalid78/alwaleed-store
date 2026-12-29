@@ -625,7 +625,7 @@
       },
       {
         id: 'clothes',
-        title: 'معرض الخليل للملابس الفاخرة',
+        title: 'معرض خليل للملابس الفاخرة',
         logo: 'IMG_٢٠٢٦١٢٢٣_١٨٢٦٣٣_enhanced.png',
         bg: '#ffffff',
         color: '#b45309',
@@ -1170,6 +1170,23 @@
       const ch = getSelectedChannel(), msgEl = document.getElementById('copyMsg'); if (!ch.account || !msgEl) return;
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ch.account).then(() => { msgEl.textContent = 'تم النسخ'; }).catch(() => { msgEl.textContent = 'انسخه يدوياً'; }); else msgEl.textContent = 'انسخه يدوياً';
     }
+
+    function sendWhatsAppOrder(orderText, phone = '967784073815') {
+  const cleanText = String(orderText || '').trim();
+  if (!cleanText) return;
+  const url = `https://wa.me/${phone}?text=${encodeURIComponent(cleanText)}`;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cleanText).catch(() => {});
+  }
+
+  const opened = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!opened) {
+    window.location.href = url;
+  }
+}
+
+window.sendWhatsAppOrder = sendWhatsAppOrder;
 
     function applyZoomTransform() { document.getElementById('zoomImg').style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`; }
     function resetZoom() { zoomScale = 1; panX = 0; panY = 0; applyZoomTransform(); }
