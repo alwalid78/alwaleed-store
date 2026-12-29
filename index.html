@@ -1155,23 +1155,35 @@
       });
     }
     function renderChannelDetails() {
-      const ch = getSelectedChannel(), box = document.getElementById('channelDetailsBox'), actions = document.getElementById('channelActions');
-      if (ch.id === 'rep') {
-        box.innerHTML = `<div><strong>لا تملك حساباً في البنوك أو الصرافات المضافة؟</strong></div><div class="muted" style="margin-top:4px;">تواصل مباشرة مع المندوب عبر واتساب لتحديد وسيلة الدفع المناسبة.</div>`;
-        actions.innerHTML = `<button type="button" class="btn btn-rep" onclick="sendWhatsAppOrder('تواصل مع المندوب لطلب وسيلة دفع بديلة')">التواصل مع المندوب عبر واتساب</button>`; return;
-      }
-      box.innerHTML = `<div><strong>الجهة:</strong> ${ch.name} (${ch.type})</div><div><strong>رقم الحساب / الصراف:</strong> <span id="activeAcc">${ch.account || 'غير محدد'}</span></div>${ch.holder ? `<div><strong>المستفيد:</strong> ${ch.holder}</div>` : ''}<button type="button" class="btn-copy" onclick="copyActiveAccount()">نسخ رقم الحساب</button><span id="copyMsg" class="muted" style="margin-right:8px;"></span>`;
-      let html = ch.appUrl ? `<button type="button" class="btn btn-bank" onclick="openChannelApp()">${ch.appLabel || 'فتح التطبيق'}</button>` : '';
-      html += `<button type="button" class="btn btn-wa" onclick="sendWhatsAppOrder('نعم، تم الإيداع (سأرفق الإيصال في واتساب)')">إرسال لواتساب: تم الإيداع</button><button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="sendWhatsAppOrder('لا، لم أودع بعد (بانتظار التأكيد)')">إرسال لواتساب: لم يودع بعد</button>`;
-      actions.innerHTML = html;
-    }
-    function openChannelApp() { if (!validateOrderInputs()) return; const ch = getSelectedChannel(); if (ch.appUrl) window.open(ch.appUrl, '_blank'); }
-    function copyActiveAccount() {
-      const ch = getSelectedChannel(), msgEl = document.getElementById('copyMsg'); if (!ch.account || !msgEl) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ch.account).then(() => { msgEl.textContent = 'تم النسخ'; }).catch(() => { msgEl.textContent = 'انسخه يدوياً'; }); else msgEl.textContent = 'انسخه يدوياً';
-    }
+  const ch = getSelectedChannel(), box = document.getElementById('channelDetailsBox'), actions = document.getElementById('channelActions');
+  if (ch.id === 'rep') {
+    box.innerHTML = `<div><strong>لا تملك حساباً في البنوك أو الصرافات المضافة؟</strong></div><div class="muted" style="margin-top:4px;">تواصل مباشرة مع المندوب عبر واتساب لتحديد وسيلة الدفع المناسبة.</div>`;
+    actions.innerHTML = `<button type="button" class="btn btn-rep" onclick="sendDepositWhatsApp('تواصل مع المندوب لطلب وسيلة دفع بديلة')">التواصل مع المندوب عبر واتساب</button>`;
+    return;
+  }
+  box.innerHTML = `<div><strong>الجهة:</strong> ${ch.name} (${ch.type})</div><div><strong>رقم الحساب / الصراف:</strong> <span id="activeAcc">${ch.account || 'غير محدد'}</span></div>${ch.holder ? `<div><strong>المستفيد:</strong> ${ch.holder}</div>` : ''}<button type="button" class="btn-copy" onclick="copyActiveAccount()">نسخ رقم الحساب</button><span id="copyMsg" class="muted" style="margin-right:8px;"></span>`;
+  let html = ch.appUrl ? `<button type="button" class="btn btn-bank" onclick="openChannelApp()">${ch.appLabel || 'فتح التطبيق'}</button>` : '';
+  html += `<button type="button" class="btn btn-wa" onclick="sendDepositWhatsApp('نعم، تم الإيداع (سأرفق الإيصال في واتساب)')">إرسال لواتساب: تم الإيداع</button><button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="sendDepositWhatsApp('لا، لم أودع بعد (بانتظار التأكيد)')">إرسال لواتساب: لم يودع بعد</button>`;
+  actions.innerHTML = html;
+}
 
-    function sendWhatsAppOrder(orderText, phone = '967784073815') {
+function openChannelApp() {
+  if (!validateOrderInputs()) return;
+  const ch = getSelectedChannel();
+  if (ch.appUrl) window.open(ch.appUrl, '_blank');
+}
+
+function copyActiveAccount() {
+  const ch = getSelectedChannel(), msgEl = document.getElementById('copyMsg');
+  if (!ch.account || !msgEl) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ch.account).then(() => { msgEl.textContent = 'تم النسخ'; }).catch(() => { msgEl.textContent = 'انسخه يدوياً'; });
+  } else {
+    msgEl.textContent = 'انسخه يدوياً';
+  }
+}
+
+function sendWhatsAppOrder(orderText, phone = '967784073815') {
   const cleanText = String(orderText || '').trim();
   if (!cleanText) return;
   const url = `https://wa.me/${phone}?text=${encodeURIComponent(cleanText)}`;
@@ -1186,7 +1198,18 @@
   }
 }
 
+function sendDepositWhatsApp(statusText) {
+  const ch = typeof getSelectedChannel === 'function' ? getSelectedChannel() : null;
+  const lines = [
+    'طلب جديد - متجر الوليد الإلكتروني',
+    ch ? `طريقة الدفع: (${ch.type || 'بنك'}) ${ch.name}` : 'طريقة الدفع: (بنك) بنك بن دول للتمويل الأصغر الإسلامي',
+    `الحالة: ${statusText}`
+  ];
+  sendWhatsAppOrder(lines.join('\n'));
+}
+
 window.sendWhatsAppOrder = sendWhatsAppOrder;
+window.sendDepositWhatsApp = sendDepositWhatsApp;
 
     function applyZoomTransform() { document.getElementById('zoomImg').style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`; }
     function resetZoom() { zoomScale = 1; panX = 0; panY = 0; applyZoomTransform(); }
