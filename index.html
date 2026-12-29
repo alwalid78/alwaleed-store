@@ -1378,7 +1378,7 @@ function calcDiscountedPrice(rawPrice, product) {
       if (!name) { errEl.textContent = 'اكتب اسم البضاعة أولاً.'; errEl.style.display = 'block'; return; }
 
       const commitSave = async (imgData) => {
-        const record = { id: editingProductId || Date.now(), category: cat, name, desc, price, currency, discountType, discountValue, colors, variants, image: imgData };
+        const record = { id: editingProductId || Date.now(), category: cat, name, desc, price, currency, discountType, discountValue, discountUntil, colors, variants, image: imgData };
         products = editingProductId ? products.map(item => item.id === editingProductId ? record : item) : [...products, record];
         persistProducts();
         const cloudOk = await syncStoreToCloud();
