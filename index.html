@@ -349,8 +349,8 @@
     <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">الرئيسية</button>
     <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">مشاركة رابط المتجر</button>
     <button type="button" onclick="openContactPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">تواصل معنا</button>
-    <button type="button" onclick="openAboutPage()" class="drawer-btn">حول</button>
-  </div>
+    <button type="button" onclick="openAboutPage()" class="btn btn-bank" style="width:100%; margin-top:8px;">حول المتجر</button>
+ </div>
 </aside>
 
   <header>
@@ -1416,7 +1416,7 @@ function openAboutPage() {
   document.getElementById('contactView').style.display = 'none';
   document.getElementById('aboutView').style.display = 'block';
   document.getElementById('backBtn').style.display = 'inline-block';
-  document.getElementById('headerTitle').textContent = 'حول';
+  document.getElementById('headerTitle').textContent = 'حول المتجر';
 }
 
     Object.assign(window, {
