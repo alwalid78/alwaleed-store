@@ -14,9 +14,9 @@
   <meta property="og:image:type" content="image/png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://alwalid78.github.io/alwaleed-store/img/logo.png">
- <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --primary: #7a0c12;
@@ -45,8 +45,13 @@
       position: fixed; inset: 0;
       background: linear-gradient(160deg, var(--primary-dark), var(--primary));
       color: #fff;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
       padding: 24px; z-index: 2000; transition: opacity 0.35s ease;
+    }
+    #splash.is-active {
+      display: flex;
+      opacity: 1;
+      visibility: visible;
     }
     #splash.is-hidden {
       opacity: 0;
@@ -63,17 +68,6 @@
     .bar-wrap { width: 100%; max-width: 320px; height: 12px; background: rgba(255,255,255,.22); border-radius: 999px; overflow: hidden; }
     .bar { height: 100%; width: 0%; background: var(--gold); transition: width 0.12s linear; }
     #pct { margin-top: 10px; opacity: 0.92; font-weight: 700; }
-    #splashSkipBtn {
-      margin-top: 18px;
-      padding: 10px 22px;
-      border: 0;
-      border-radius: 12px;
-      background: #fff;
-      color: var(--primary-dark);
-      font-weight: 800;
-      font-size: 14px;
-      cursor: pointer;
-    }
 
     .side-drawer-backdrop {
       position: fixed;
@@ -321,88 +315,80 @@
     .muted { color: #64748b; font-size: 13px; }
     .error-msg { color: #b91c1c; font-size: 12px; margin-top: 4px; display: none; }
     #adminPageBtn { display: none !important; }
-#welcomeGate {
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(160deg, var(--primary-dark), var(--primary));
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 28px 24px;
-  z-index: 2100;
-  text-align: center;
-}
-#welcomeGate.is-hidden {
-  display: none;
-}
-.welcome-heading {
-  margin: 0 0 24px;
-  font-family: 'Aref Ruqaa', 'Cairo', system-ui, sans-serif;
-  font-size: clamp(34px, 8vw, 52px);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0;
-}
-.welcome-logo {
-  width: 120px;
-  height: 120px;
-  object-fit: contain;
-  border-radius: 24px;
-  background: #fff;
-  padding: 6px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-}
-.welcome-store-name {
-  margin: 14px 0 28px;
-  font-size: 24px;
-  font-weight: 800;
-}
-#enterGateBtn {
-  padding: 12px 32px;
-  border: 0;
-  border-radius: 14px;
-  background: #fff;
-  color: var(--primary-dark);
-  font-weight: 800;
-  font-size: 16px;
-  cursor: pointer;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
-}
 
-/* شاشة التحميل الثانية: بدون شعار، بدون اسم، بدون زر */
-#splash {
-  display: none;
-}
-#splash.is-active {
-  display: flex;
-}
-.wait-text {
-  margin: 0 0 16px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
+    #welcomeGate {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px;
+      z-index: 2100;
+      text-align: center;
+    }
+    #welcomeGate.is-hidden {
+      display: none;
+    }
+    .welcome-heading {
+      margin: 0 0 24px;
+      font-family: 'Aref Ruqaa', 'Cairo', system-ui, sans-serif;
+      font-size: clamp(34px, 8vw, 52px);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 0;
+    }
+    .welcome-logo {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+      border-radius: 24px;
+      background: #fff;
+      padding: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .welcome-store-name {
+      margin: 14px 0 28px;
+      font-size: 24px;
+      font-weight: 800;
+    }
+    #enterGateBtn {
+      padding: 12px 32px;
+      border: 0;
+      border-radius: 14px;
+      background: #fff;
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+    }
+    .wait-text {
+      margin: 0 0 16px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
   </style>
 </head>
 <body>
 
   <!-- المرحلة 1: واجهة الترحيب الثابتة -->
-<section id="welcomeGate" aria-label="ترحيب المتجر">
-  <h1 class="welcome-heading">أهلاً وسهلاً بكم</h1>
-  <img src="img/logo.png?v=2" alt="متجر الوليد الإلكتروني" class="welcome-logo" />
-  <div class="welcome-store-name">متجر الوليد الإلكتروني</div>
-  <button type="button" id="enterGateBtn" onclick="startLoadingAfterWelcome()">انقر للدخول</button>
-</section>
+  <section id="welcomeGate" aria-label="ترحيب المتجر">
+    <h1 class="welcome-heading">أهلاً وسهلاً بكم</h1>
+    <img src="img/logo.png?v=2" alt="متجر الوليد الإلكتروني" class="welcome-logo" />
+    <div class="welcome-store-name">متجر الوليد الإلكتروني</div>
+    <button type="button" id="enterGateBtn">انقر للدخول</button>
+  </section>
 
-<!-- المرحلة 2: شاشة الانتظار وشريط التحميل فقط -->
-<div id="splash" aria-live="polite">
-  <div class="wait-text">يرجى الانتظار....</div>
-  <div class="bar-wrap"><div class="bar" id="bar"></div></div>
-  <div id="pct">0%</div>
-</div>
-
+  <!-- المرحلة 2: شاشة الانتظار وشريط التحميل فقط -->
+  <div id="splash" aria-live="polite">
+    <div class="wait-text">يرجى الانتظار....</div>
+    <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+    <div id="pct">0%</div>
+  </div>
 
   <!-- أيقونة القائمة الجانبية الدائرية تحت الهيدر -->
   <button type="button" onclick="toggleSideDrawer()" aria-label="القائمة" style="position:fixed; top:76px; left:14px; z-index:1001; width:46px; height:46px; border:2px solid rgba(255,255,255,0.85); border-radius:50%; background:linear-gradient(160deg, #4a0509, #7a0c12); color:#fff; font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(74,5,9,0.28);">
@@ -772,6 +758,8 @@
     let selectedCustomerColor = '', selectedShirtSize = '', titleTaps = 0, tapTimer = null;
     let zoomScale = 1, panX = 0, panY = 0, isDragging = false, dragStartX = 0, dragStartY = 0;
     let isRemoteUpdating = false;
+    let pct = 0;
+    let loaderTimer = null;
 
     function refreshAllViews() {
       syncCategorySelects();
@@ -1200,21 +1188,10 @@
     function enterStoreFromSplash() {
       const splashEl = document.getElementById('splash');
       if (!splashEl) return;
+      splashEl.classList.remove('is-active');
       splashEl.classList.add('is-hidden');
       setTimeout(() => { splashEl.style.display = 'none'; }, 350);
     }
-
-    let pct = 0;
-    const bar = document.getElementById('bar'), pctEl = document.getElementById('pct');
-    const timer = setInterval(() => {
-      pct = Math.min(100, pct + 5);
-      if (bar) bar.style.width = pct + '%';
-      if (pctEl) pctEl.textContent = pct + '%';
-      if (pct >= 100) {
-        clearInterval(timer);
-        setTimeout(enterStoreFromSplash, 180);
-      }
-    }, 60);
 
     function getSelectedChannel() { return paymentChannels.find(c => c.id === selectedChannelId) || paymentChannels[0]; }
     function renderChannels() {
@@ -1498,8 +1475,6 @@
       toggleSideDrawer(false);
       showView('about', 'حول المتجر');
     }
-    let pct = 0;
-    let loaderTimer = null;
 
     function startLoadingAfterWelcome() {
       const gateEl = document.getElementById('welcomeGate');
@@ -1525,27 +1500,17 @@
         if (pctEl) pctEl.textContent = pct + '%';
         if (pct >= 100) {
           clearInterval(loaderTimer);
-          setTimeout(() => {
-            if (typeof enterStoreFromSplash === 'function') {
-              enterStoreFromSplash();
-            } else if (splashEl) {
-              splashEl.classList.remove('is-active');
-              splashEl.classList.add('is-hidden');
-              setTimeout(() => { splashEl.style.display = 'none'; }, 350);
-            }
-          }, 220);
+          setTimeout(enterStoreFromSplash, 220);
         }
       }, 60);
     }
-
-    window.startLoadingAfterWelcome = startLoadingAfterWelcome;
 
     (function bindWelcomeGate() {
       const btn = document.getElementById('enterGateBtn');
       if (!btn) return;
       btn.addEventListener('click', startLoadingAfterWelcome);
     })();
-    
+
     Object.assign(window, {
       handleTitleTap,
       goHome,
@@ -1580,6 +1545,7 @@
       openOrderById,
       openZoomById,
       shareStoreLink,
+      startLoadingAfterWelcome,
       enterStoreFromSplash,
       toggleSideDrawer,
       openContactPage,
@@ -1588,6 +1554,6 @@
 
     syncCategorySelects();
     renderHomeCategories();
- </script>
+  </script>
 </body>
 </html>
