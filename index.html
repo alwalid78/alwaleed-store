@@ -1510,6 +1510,108 @@
       if (!btn) return;
       btn.addEventListener('click', startLoadingAfterWelcome);
     })();
+        let isHandlingPopState = false;
+
+    function isAnyOverlayOpen() {
+      return Boolean(
+        document.getElementById('zoomModal')?.classList.contains('open') ||
+        document.getElementById('addModal')?.classList.contains('open') ||
+        document.getElementById('orderModal')?.classList.contains('open') ||
+        document.getElementById('sideDrawer')?.classList.contains('open')
+      );
+    }
+
+    function closeTopOverlay() {
+      if (document.getElementById('zoomModal')?.classList.contains('open')) {
+        closeZoomModal();
+        return true;
+      }
+      if (document.getElementById('addModal')?.classList.contains('open')) {
+        closeAddModal();
+        return true;
+      }
+      if (document.getElementById('orderModal')?.classList.contains('open')) {
+        closeOrderModal();
+        return true;
+      }
+      if (document.getElementById('sideDrawer')?.classList.contains('open')) {
+        toggleSideDrawer(false);
+        return true;
+      }
+      return false;
+    }
+
+    function pushStoreState(stateObj) {
+      if (isHandlingPopState) return;
+      try {
+        history.pushState(stateObj, '', location.href);
+      } catch (_) {}
+    }
+
+    const _origShowView = showView;
+    showView = function(viewName, titleText) {
+      const prevView = currentView;
+      _origShowView(viewName, titleText);
+      if (!isHandlingPopState && viewName !== 'home' && prevView !== viewName) {
+        pushStoreState({ storeView: viewName, cat: currentCat });
+      }
+    };
+
+    const _origOpenOrderById = openOrderById;
+    openOrderById = function(id) {
+      _origOpenOrderById(id);
+      if (document.getElementById('orderModal')?.classList.contains('open')) {
+        pushStoreState({ overlay: 'order', id });
+      }
+    };
+
+    const _origOpenAddModal = openAddModal;
+    openAddModal = function() {
+      _origOpenAddModal();
+      if (document.getElementById('addModal')?.classList.contains('open')) {
+        pushStoreState({ overlay: 'add' });
+      }
+    };
+
+    const _origOpenEditModal = openEditModal;
+    openEditModal = function(id) {
+      _origOpenEditModal(id);
+      if (document.getElementById('addModal')?.classList.contains('open')) {
+        pushStoreState({ overlay: 'edit', id });
+      }
+    };
+
+    const _origOpenZoomById = openZoomById;
+    openZoomById = function(id) {
+      _origOpenZoomById(id);
+      if (document.getElementById('zoomModal')?.classList.contains('open')) {
+        pushStoreState({ overlay: 'zoom', id });
+      }
+    };
+
+    const _origToggleSideDrawer = toggleSideDrawer;
+    toggleSideDrawer = function(forceOpen) {
+      _origToggleSideDrawer(forceOpen);
+      if (!isHandlingPopState && document.getElementById('sideDrawer')?.classList.contains('open')) {
+        pushStoreState({ overlay: 'drawer' });
+      }
+    };
+
+    window.addEventListener('popstate', () => {
+      isHandlingPopState = true;
+      try {
+        if (closeTopOverlay()) return;
+        if (currentView !== 'home') {
+          goHome();
+        }
+      } finally {
+        isHandlingPopState = false;
+      }
+    });
+
+    try {
+      history.replaceState({ storeView: 'home' }, '', location.href);
+    } catch (_) {}
 
     Object.assign(window, {
       handleTitleTap,
