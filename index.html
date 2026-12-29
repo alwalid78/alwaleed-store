@@ -332,26 +332,26 @@
   </div>
 
   <!-- أيقونة القائمة الجانبية الدائرية تحت الهيدر -->
-<button type="button" onclick="toggleSideDrawer()" aria-label="القائمة" style="position:fixed; top:76px; left:14px; z-index:1001; width:46px; height:46px; border:2px solid rgba(255,255,255,0.85); border-radius:50%; background:linear-gradient(160deg, #4a0509, #7a0c12); color:#fff; font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(74,5,9,0.28);">
-  ☰
-</button>
+  <button type="button" onclick="toggleSideDrawer()" aria-label="القائمة" style="position:fixed; top:76px; left:14px; z-index:1001; width:46px; height:46px; border:2px solid rgba(255,255,255,0.85); border-radius:50%; background:linear-gradient(160deg, #4a0509, #7a0c12); color:#fff; font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(74,5,9,0.28);">
+    ☰
+  </button>
 
   <!-- خلفية التعتيم -->
   <div id="sideDrawerBackdrop" class="side-drawer-backdrop" onclick="toggleSideDrawer(false)"></div>
 
   <!-- القائمة الجانبية -->
   <aside id="sideDrawer" class="side-drawer" style="padding:0; background:linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);">
-  <div style="background:linear-gradient(90deg, var(--primary-dark), var(--primary)); color:#fff; padding:16px; display:flex; justify-content:space-between; align-items:center;">
-    <strong style="font-size:18px;">القائمة</strong>
-    <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; color:#fff; font-size:22px; cursor:pointer;">✕</button>
-  </div>
-  <div style="padding:16px;">
-    <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">الرئيسية</button>
-    <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">مشاركة رابط المتجر</button>
-    <button type="button" onclick="openContactPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">تواصل معنا</button>
-    <button type="button" onclick="openAboutPage()" class="btn btn-bank" style="width:100%; margin-top:8px;">حول المتجر</button>
- </div>
-</aside>
+    <div style="background:linear-gradient(90deg, var(--primary-dark), var(--primary)); color:#fff; padding:16px; display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:18px;">القائمة</strong>
+      <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; color:#fff; font-size:22px; cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:16px;">
+      <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">الرئيسية</button>
+      <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">مشاركة رابط المتجر</button>
+      <button type="button" onclick="openContactPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">تواصل معنا</button>
+      <button type="button" onclick="openAboutPage()" class="btn btn-bank" style="width:100%; margin-top:8px;">حول المتجر</button>
+    </div>
+  </aside>
 
   <header>
     <div class="brand-wrap">
@@ -452,6 +452,24 @@
         </div>
       </div>
     </div>
+
+    <div id="contactView" style="display:none; background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; text-align:center;">
+      <h3 style="margin:0 0 12px; color:var(--primary-dark);">تواصل معنا</h3>
+      <p class="muted" style="margin:0 0 6px;">@l.i.d.o.s</p>
+      <a id="contactIgLink" href="https://www.instagram.com/l.i.d.o.s/" target="_blank" rel="noopener noreferrer" class="btn btn-bank" style="display:block; text-decoration:none; margin-bottom:14px;">فتح الإنستقرام</a>
+      <p class="muted" dir="ltr" style="margin:0 0 6px;">00967784073815</p>
+      <div class="row" style="margin-top:6px;">
+        <a href="tel:00967784073815" class="btn btn-bank">اتصال</a>
+        <a id="contactWaLink" href="https://wa.me/967784073815" target="_blank" rel="noopener noreferrer" class="btn btn-wa">واتساب</a>
+      </div>
+    </div>
+
+    <div id="aboutView" style="display:none; background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; text-align:center;">
+      <h3 style="margin:0 0 10px; color:var(--primary-dark);">حول المتجر</h3>
+      <p class="muted" style="margin:0; line-height:1.8;">
+        متجر الوليد الإلكتروني وجهتك السريعة لتصفح المنتجات والأقسام المختارة بسهولة، مع عرض واضح للتفاصيل والأسعار وطرق الدفع المعتمدة لتجربة تسوق مريحة وموثوقة لأول مرة في وادي دوعن.
+      </p>
+    </div>
   </div>
 
   <!-- عارض فحص الصورة -->
@@ -514,8 +532,7 @@
       <label>الألوان المتوفرة لدينا (اختر الألوان الموجودة فقط)</label>
       <div id="adminColorsGrid" class="color-picker-grid"></div>
 
-
-    <div id="variantEditorsWrap"></div>
+      <div id="variantEditorsWrap"></div>
 
       <label>صورة البضاعة الافتراضية من جهازك</label>
       <input id="pImage" type="file" accept="image/*" />
@@ -565,27 +582,6 @@
       </div>
     </div>
   </div>
-<div id="contactView" style="display:none; background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; text-align:center;">
-  <h3 style="margin:0 0 12px; color:var(--primary-dark);">تواصل معنا</h3>
-
-  <p class="muted" style="margin:0 0 6px;">@l.i.d.o.s</p>
-  <a id="contactIgLink" href="https://www.instagram.com/l.i.d.o.s/" target="_blank" rel="noopener noreferrer" class="btn btn-bank" style="display:block; text-decoration:none; margin-bottom:14px;">فتح الإنستقرام</a>
-
-  <p class="muted" dir="ltr" style="margin:0 0 6px;">00967784073815</p>
-      <div class="row" style="margin-top:6px;">
-      <a href="tel:00967784073815" class="btn btn-bank">اتصال</a>
-      <a id="contactWaLink" href="https://wa.me/967784073815" target="_blank" class="btn btn-wa">واتساب</a>
-    </div>
-  </div>
-
-  <div id="aboutView" style="display:none; background:#fff; border:1px solid var(--border); border-radius:18px; padding:18px; text-align:center;">
-    <h3 style="margin:0 0 10px; color:var(--primary-dark);">حول المتجر</h3>
-    <p class="muted" style="margin:0; line-height:1.8;">
-     متجر الوليد الإلكتروني وجهتك السريعة لتصفح المنتجات والأقسام المختارة بسهولة، مع عرض واضح للتفاصيل والأسعار وطرق الدفع المعتمدة لتجربة تسوق مريحة وموثوقة لأول مرة في وادي دوعن.
-    </p>
-  </div>
-
-</div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -1051,6 +1047,8 @@
       document.getElementById('homeView').style.display = viewName === 'home' ? 'grid' : 'none';
       document.getElementById('categoryView').style.display = viewName === 'category' ? 'block' : 'none';
       document.getElementById('adminView').style.display = viewName === 'admin' ? 'block' : 'none';
+      document.getElementById('contactView').style.display = viewName === 'contact' ? 'block' : 'none';
+      document.getElementById('aboutView').style.display = viewName === 'about' ? 'block' : 'none';
       document.getElementById('backBtn').style.display = viewName === 'home' ? 'none' : 'inline-block';
       document.getElementById('headerTitle').textContent = titleText;
     }
@@ -1154,62 +1152,50 @@
         btn.onclick = () => { selectedChannelId = ch.id; renderChannels(); renderChannelDetails(); }; grid.appendChild(btn);
       });
     }
+
+    function sendWhatsAppMessage(orderText, phone = STORE_CONFIG.whatsappPhone) {
+      const cleanText = String(orderText || '').trim();
+      if (!cleanText) return;
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(cleanText)}`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cleanText).catch(() => {});
+      }
+
+      const opened = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        window.location.href = url;
+      }
+    }
+
     function renderChannelDetails() {
-  const ch = getSelectedChannel(), box = document.getElementById('channelDetailsBox'), actions = document.getElementById('channelActions');
-  if (ch.id === 'rep') {
-    box.innerHTML = `<div><strong>لا تملك حساباً في البنوك أو الصرافات المضافة؟</strong></div><div class="muted" style="margin-top:4px;">تواصل مباشرة مع المندوب عبر واتساب لتحديد وسيلة الدفع المناسبة.</div>`;
-    actions.innerHTML = `<button type="button" class="btn btn-rep" onclick="sendDepositWhatsApp('تواصل مع المندوب لطلب وسيلة دفع بديلة')">التواصل مع المندوب عبر واتساب</button>`;
-    return;
-  }
-  box.innerHTML = `<div><strong>الجهة:</strong> ${ch.name} (${ch.type})</div><div><strong>رقم الحساب / الصراف:</strong> <span id="activeAcc">${ch.account || 'غير محدد'}</span></div>${ch.holder ? `<div><strong>المستفيد:</strong> ${ch.holder}</div>` : ''}<button type="button" class="btn-copy" onclick="copyActiveAccount()">نسخ رقم الحساب</button><span id="copyMsg" class="muted" style="margin-right:8px;"></span>`;
-  let html = ch.appUrl ? `<button type="button" class="btn btn-bank" onclick="openChannelApp()">${ch.appLabel || 'فتح التطبيق'}</button>` : '';
-  html += `<button type="button" class="btn btn-wa" onclick="sendDepositWhatsApp('نعم، تم الإيداع (سأرفق الإيصال في واتساب)')">إرسال لواتساب: تم الإيداع</button><button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="sendDepositWhatsApp('لا، لم أودع بعد (بانتظار التأكيد)')">إرسال لواتساب: لم يودع بعد</button>`;
-  actions.innerHTML = html;
-}
+      const ch = getSelectedChannel(), box = document.getElementById('channelDetailsBox'), actions = document.getElementById('channelActions');
+      if (ch.id === 'rep') {
+        box.innerHTML = `<div><strong>لا تملك حساباً في البنوك أو الصرافات المضافة؟</strong></div><div class="muted" style="margin-top:4px;">تواصل مباشرة مع المندوب عبر واتساب لتحديد وسيلة الدفع المناسبة.</div>`;
+        actions.innerHTML = `<button type="button" class="btn btn-rep" onclick="sendWhatsAppOrder('تواصل مع المندوب لطلب وسيلة دفع بديلة')">التواصل مع المندوب عبر واتساب</button>`;
+        return;
+      }
+      box.innerHTML = `<div><strong>الجهة:</strong> ${ch.name} (${ch.type})</div><div><strong>رقم الحساب / الصراف:</strong> <span id="activeAcc">${ch.account || 'غير محدد'}</span></div>${ch.holder ? `<div><strong>المستفيد:</strong> ${ch.holder}</div>` : ''}<button type="button" class="btn-copy" onclick="copyActiveAccount()">نسخ رقم الحساب</button><span id="copyMsg" class="muted" style="margin-right:8px;"></span>`;
+      let html = ch.appUrl ? `<button type="button" class="btn btn-bank" onclick="openChannelApp()">${ch.appLabel || 'فتح التطبيق'}</button>` : '';
+      html += `<button type="button" class="btn btn-wa" onclick="sendWhatsAppOrder('نعم، تم الإيداع (سأرفق الإيصال في واتساب)')">إرسال لواتساب: تم الإيداع</button><button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="sendWhatsAppOrder('لا، لم أودع بعد (بانتظار التأكيد)')">إرسال لواتساب: لم يودع بعد</button>`;
+      actions.innerHTML = html;
+    }
 
-function openChannelApp() {
-  if (!validateOrderInputs()) return;
-  const ch = getSelectedChannel();
-  if (ch.appUrl) window.open(ch.appUrl, '_blank');
-}
+    function openChannelApp() {
+      if (!validateOrderInputs()) return;
+      const ch = getSelectedChannel();
+      if (ch.appUrl) window.open(ch.appUrl, '_blank', 'noopener,noreferrer');
+    }
 
-function copyActiveAccount() {
-  const ch = getSelectedChannel(), msgEl = document.getElementById('copyMsg');
-  if (!ch.account || !msgEl) return;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(ch.account).then(() => { msgEl.textContent = 'تم النسخ'; }).catch(() => { msgEl.textContent = 'انسخه يدوياً'; });
-  } else {
-    msgEl.textContent = 'انسخه يدوياً';
-  }
-}
-
-function sendWhatsAppOrder(orderText, phone = '967784073815') {
-  const cleanText = String(orderText || '').trim();
-  if (!cleanText) return;
-  const url = `https://wa.me/${phone}?text=${encodeURIComponent(cleanText)}`;
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(cleanText).catch(() => {});
-  }
-
-  const opened = window.open(url, '_blank', 'noopener,noreferrer');
-  if (!opened) {
-    window.location.href = url;
-  }
-}
-
-function sendDepositWhatsApp(statusText) {
-  const ch = typeof getSelectedChannel === 'function' ? getSelectedChannel() : null;
-  const lines = [
-    'طلب جديد - متجر الوليد الإلكتروني',
-    ch ? `طريقة الدفع: (${ch.type || 'بنك'}) ${ch.name}` : 'طريقة الدفع: (بنك) بنك بن دول للتمويل الأصغر الإسلامي',
-    `الحالة: ${statusText}`
-  ];
-  sendWhatsAppOrder(lines.join('\n'));
-}
-
-window.sendWhatsAppOrder = sendWhatsAppOrder;
-window.sendDepositWhatsApp = sendDepositWhatsApp;
+    function copyActiveAccount() {
+      const ch = getSelectedChannel(), msgEl = document.getElementById('copyMsg');
+      if (!ch.account || !msgEl) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ch.account).then(() => { msgEl.textContent = 'تم النسخ'; }).catch(() => { msgEl.textContent = 'انسخه يدوياً'; });
+      } else {
+        msgEl.textContent = 'انسخه يدوياً';
+      }
+    }
 
     function applyZoomTransform() { document.getElementById('zoomImg').style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`; }
     function resetZoom() { zoomScale = 1; panX = 0; panY = 0; applyZoomTransform(); }
@@ -1254,7 +1240,7 @@ window.sendDepositWhatsApp = sendDepositWhatsApp;
         const hasDiscount = Boolean(v.badge) && v.price < v.basePrice;
         const card = document.createElement('div'); card.className = 'card';
         card.innerHTML = `
-          ${v.image ? `<div class="img-wrap" onclick="openZoomById(${p.id})"><img src="${v.image}" alt="${p.name}">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;" class="muted">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}بدون صورة</div>`}
+          ${v.image ? `<div class="img-wrap" onclick="openZoomById(${p.id})"><img src="${v.image}" alt="${p.name}">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap muted" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}بدون صورة</div>`}
           <div class="card-body">
             <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
             <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
@@ -1340,13 +1326,13 @@ window.sendDepositWhatsApp = sendDepositWhatsApp;
     }
     function closeOrderModal() { document.getElementById('orderModal').classList.remove('open'); }
 
-    async function sendWhatsAppOrder(statusText) {
+    function sendWhatsAppOrder(statusText) {
       const name = validateOrderInputs(); if (!name || !selectedProduct) return;
-      const note = document.getElementById('cNote').value.trim(), currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
+      const currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
       const v = getEffectiveVariant(selectedProduct, selectedCustomerColor), ch = getSelectedChannel(), altPrice = getConvertedPriceText(v.price, currency);
       const cNoteEl = document.getElementById('cNote');
       const cNoteErr = document.getElementById('cNoteError');
-      const cleanNote = (typeof note === 'string' ? note : (cNoteEl ? cNoteEl.value : '')).trim();
+      const cleanNote = (cNoteEl ? cNoteEl.value : '').trim();
 
       if (!cleanNote) {
         if (cNoteErr) cNoteErr.style.display = 'block';
@@ -1365,6 +1351,11 @@ window.sendDepositWhatsApp = sendDepositWhatsApp;
         (selectedProduct && (selectedProduct.image || selectedProduct.img || selectedProduct.photo)) ||
         '';
 
+      const colorImgUrl =
+        rawColorImg && !String(rawColorImg).startsWith('data:')
+          ? new URL(rawColorImg, window.location.href).href
+          : '';
+
       const msg = [
         'طلب جديد - متجر الوليد الإلكتروني',
         `الاسم: ${name}`,
@@ -1377,30 +1368,13 @@ window.sendDepositWhatsApp = sendDepositWhatsApp;
         `السعر: ${formatNum(v.price)} ${currency} (${altPrice})`,
         `طريقة الدفع: (${ch.type}) ${ch.name}`,
         `الحالة: ${statusText}`,
-        cleanNote ? `العنوان: ${cleanNote}` : '',
+        `العنوان: ${cleanNote}`,
+        colorImgUrl ? `IMG: ${colorImgUrl}` : ''
       ]
         .filter(Boolean)
         .join('\n');
 
-      if (rawColorImg && navigator.share && navigator.canShare) {
-        try {
-          const resp = await fetch(rawColorImg);
-          const blob = await resp.blob();
-          const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-          const file = new File([blob], `product.${ext}`, { type: blob.type || 'image/jpeg' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ text: msg, files: [file] });
-            return;
-          }
-        } catch (_) {}
-      }
-
-      const colorImgUrl =
-        rawColorImg && !String(rawColorImg).startsWith('data:')
-          ? new URL(rawColorImg, window.location.href).href
-          : '';
-      const finalMsg = msg + (colorImgUrl ? '\nIMG: ' + colorImgUrl : '');
-      window.open(`https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(finalMsg)}`, '_blank');
+      sendWhatsAppMessage(msg);
     }
 
     async function shareStoreLink() {
@@ -1433,34 +1407,24 @@ window.sendDepositWhatsApp = sendDepositWhatsApp;
       drawer.classList.toggle('open', shouldOpen);
       backdrop.classList.toggle('open', shouldOpen);
     }
-const CONTACT_LINKS = {
-  instagramUrl: 'https://www.instagram.com/l.i.d.o.s/',
-  whatsappUrl: 'https://wa.me/967784073815'
-};
 
-function openContactPage() {
-  const igEl = document.getElementById('contactIgLink');
-  const waEl = document.getElementById('contactWaLink');
-  if (igEl) igEl.href = CONTACT_LINKS.instagramUrl;
-  if (waEl) waEl.href = CONTACT_LINKS.whatsappUrl;
+    const CONTACT_LINKS = {
+      instagramUrl: 'https://www.instagram.com/l.i.d.o.s/',
+      whatsappUrl: 'https://wa.me/967784073815'
+    };
 
-  document.getElementById('homeView').style.display = 'none';
-  document.getElementById('categoryView').style.display = 'none';
-  document.getElementById('adminView').style.display = 'none';
-  document.getElementById('aboutView').style.display = 'none';
-  document.getElementById('contactView').style.display = 'block';
-  document.getElementById('backBtn').style.display = 'inline-block';
-  document.getElementById('headerTitle').textContent = 'تواصل معنا';
-}
-function openAboutPage() {
-  document.getElementById('homeView').style.display = 'none';
-  document.getElementById('categoryView').style.display = 'none';
-  document.getElementById('adminView').style.display = 'none';
-  document.getElementById('contactView').style.display = 'none';
-  document.getElementById('aboutView').style.display = 'block';
-  document.getElementById('backBtn').style.display = 'inline-block';
-  document.getElementById('headerTitle').textContent = 'حول المتجر';
-}
+    function openContactPage() {
+      const igEl = document.getElementById('contactIgLink');
+      const waEl = document.getElementById('contactWaLink');
+      if (igEl) igEl.href = CONTACT_LINKS.instagramUrl;
+      if (waEl) waEl.href = CONTACT_LINKS.whatsappUrl;
+      showView('contact', 'تواصل معنا');
+    }
+
+    function openAboutPage() {
+      toggleSideDrawer(false);
+      showView('about', 'حول المتجر');
+    }
 
     Object.assign(window, {
       handleTitleTap,
@@ -1489,6 +1453,7 @@ function openAboutPage() {
       openChannelApp,
       copyActiveAccount,
       sendWhatsAppOrder,
+      sendWhatsAppMessage,
       updateVariantField,
       handleVariantImage,
       selectCardColor,
@@ -1499,7 +1464,7 @@ function openAboutPage() {
       toggleSideDrawer,
       openContactPage,
       openAboutPage
-      });
+    });
 
     syncCategorySelects();
     renderHomeCategories();
