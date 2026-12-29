@@ -587,7 +587,10 @@
           <input id="pDiscountValue" type="number" min="0" step="any" placeholder="مثال: 15" />
         </div>
       </div>
-
+  
+      <label>ينتهي الخصم في (اختياري)</label>
+      <input id="pDiscountUntil" type="datetime-local" />
+   
       <label>الألوان المتوفرة لدينا (اختر الألوان الموجودة فقط)</label>
       <div id="adminColorsGrid" class="color-picker-grid"></div>
 
@@ -974,15 +977,47 @@
     }
     function getColorHex(name) { return AVAILABLE_COLORS.find(c => c.name === name)?.hex || '#94a3b8'; }
 
-    function calcDiscountedPrice(rawPrice, product) {
-      const base = Math.max(0, Number(rawPrice) || 0);
-      const type = product?.discountType || 'none', val = Math.max(0, Number(product?.discountValue) || 0);
-      if (type === 'percent' && val > 0) return { base, final: Math.round(Math.max(0, base - (base * Math.min(100, val)) / 100) * 100) / 100, badge: `خصم ${val}%` };
-      if (type === 'amount' && val > 0) return { base, final: Math.round(Math.max(0, base - val) * 100) / 100, badge: `خصم ${val}` };
-      return { base, final: base, badge: '' };
-    }
+    function isDiscountActive(product) {
+  if (!product) return false;
+  const type = product.discountType || 'none';
+  const val = Number(product.discountValue) || 0;
+  if (type === 'none' || val <= 0) return false;
+  if (!product.discountUntil) return true;
+  const endTs = Date.parse(product.discountUntil);
+  return Number.isNaN(endTs) ? true : Date.now() < endTs;
+}
 
-    function getEffectiveVariant(product, colorName) {
+function getDiscountRemainingText(product) {
+  if (!product?.discountUntil || !isDiscountActive(product)) return '';
+  const diffMs = Date.parse(product.discountUntil) - Date.now();
+  if (diffMs <= 0) return '';
+  const totalHours = Math.ceil(diffMs / (1000 * 60 * 60));
+  if (totalHours < 24) return `ينتهي خلال ${totalHours} ساعة`;
+  const days = Math.ceil(totalHours / 24);
+  return `ينتهي خلال ${days} يوم`;
+}
+
+function calcDiscountedPrice(rawPrice, product) {
+  const base = Math.max(0, Number(rawPrice) || 0);
+  if (!isDiscountActive(product)) {
+    return { base, final: base, badge: '', remaining: '' };
+  }
+  const type = product.discountType;
+  const val = Math.max(0, Number(product.discountValue) || 0);
+  const remaining = getDiscountRemainingText(product);
+
+  if (type === 'percent') {
+    const final = Math.round(Math.max(0, base - (base * Math.min(100, val)) / 100) * 100) / 100;
+    return { base, final, badge: `خصم ${val}%`, remaining };
+  }
+  if (type === 'amount') {
+    const final = Math.round(Math.max(0, base - val) * 100) / 100;
+    return { base, final, badge: `خصم ${val}`, remaining };
+  }
+  return { base, final: base, badge: '', remaining: '' };
+}
+
+   function getEffectiveVariant(product, colorName) {
       const basePrice = product.price || '0';
       let image = product.image || '', rawPrice = basePrice, stock = '', note = '';
       if (colorName && product.variants && product.variants[colorName]) {
@@ -1294,6 +1329,7 @@
           <div class="card-body">
             <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
             <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
+            ${v.remaining ? `<div class="stock-note" style="color:#b91c1c;">${v.remaining}</div>` : ''}
             <div class="alt-price">${getConvertedPriceText(v.price, currency)}</div>
             <div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById(${p.id})">شراء البضاعة</button></div>
           </div>
@@ -1311,6 +1347,7 @@
       document.getElementById('pName').value = ''; document.getElementById('pDesc').value = ''; document.getElementById('pPrice').value = '';
       document.getElementById('pCurrency').value = 'ريال يمني'; document.getElementById('pDiscountType').value = 'none'; document.getElementById('pDiscountValue').value = '';
       document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
+      document.getElementById('pDiscountUntil').value = '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
     }
 
@@ -1325,6 +1362,7 @@
       document.getElementById('pDiscountType').value = p.discountType || 'none'; document.getElementById('pDiscountValue').value = p.discountValue || '';
       document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
       selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { ...(p.variants?.[c] || {}) }; });
+      document.getElementById('pDiscountUntil').value = p.discountUntil || '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
     }
 
@@ -1333,6 +1371,7 @@
     function saveProduct() {
       const cat = document.getElementById('pCat').value, name = document.getElementById('pName').value.trim(), desc = document.getElementById('pDesc').value.trim();
       const price = document.getElementById('pPrice').value.trim() || '0', currency = document.getElementById('pCurrency').value || 'ريال يمني';
+      const discountUntil = document.getElementById('pDiscountUntil').value || '';
       const discountType = document.getElementById('pDiscountType').value || 'none', discountValue = document.getElementById('pDiscountValue').value.trim() || '';
       const colors = [...selectedAdminColors], variants = {}; colors.forEach(c => { variants[c] = { ...(colorVariantsDraft[c] || {}) }; });
       const fileInput = document.getElementById('pImage'), errEl = document.getElementById('saveError');
