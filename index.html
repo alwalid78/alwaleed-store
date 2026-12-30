@@ -601,10 +601,10 @@
           <input id="pDiscountValue" type="number" min="0" step="any" placeholder="مثال: 15" />
         </div>
       </div>
-  
+
       <label>ينتهي الخصم في (اختياري)</label>
       <input id="pDiscountUntil" type="datetime-local" />
-   
+
       <label>الألوان المتوفرة لدينا (اختر الألوان الموجودة فقط)</label>
       <div id="adminColorsGrid" class="color-picker-grid"></div>
 
@@ -778,6 +778,7 @@
     let isRemoteUpdating = false;
     let pct = 0;
     let loaderTimer = null;
+    let docSizeTimer = null;
 
     function refreshAllViews() {
       syncCategorySelects();
@@ -993,48 +994,48 @@
     function getColorHex(name) { return AVAILABLE_COLORS.find(c => c.name === name)?.hex || '#94a3b8'; }
 
     function isDiscountActive(product) {
-  if (!product) return false;
-  const type = product.discountType || 'none';
-  const val = Number(product.discountValue) || 0;
-  if (type === 'none' || val <= 0) return false;
-  if (!product.discountUntil) return true;
-  const endTs = Date.parse(product.discountUntil);
-  return Number.isNaN(endTs) ? true : Date.now() < endTs;
-}
+      if (!product) return false;
+      const type = product.discountType || 'none';
+      const val = Number(product.discountValue) || 0;
+      if (type === 'none' || val <= 0) return false;
+      if (!product.discountUntil) return true;
+      const endTs = Date.parse(product.discountUntil);
+      return Number.isNaN(endTs) ? true : Date.now() < endTs;
+    }
 
-function getDiscountRemainingText(product) {
-  if (!product?.discountUntil || !isDiscountActive(product)) return '';
-  const diffMs = Date.parse(product.discountUntil) - Date.now();
-  if (diffMs <= 0) return '';
-  const totalHours = Math.ceil(diffMs / (1000 * 60 * 60));
-  if (totalHours < 24) return `متبقي ${totalHours} ساعة`;
-  const days = Math.ceil(totalHours / 24);
-  if (days === 1) return 'متبقي يوم واحد';
-  if (days === 2) return 'متبقي يومين';
-  return `متبقي ${days} يوم`;
-}
+    function getDiscountRemainingText(product) {
+      if (!product?.discountUntil || !isDiscountActive(product)) return '';
+      const diffMs = Date.parse(product.discountUntil) - Date.now();
+      if (diffMs <= 0) return '';
+      const totalHours = Math.ceil(diffMs / (1000 * 60 * 60));
+      if (totalHours < 24) return `متبقي ${totalHours} ساعة`;
+      const days = Math.ceil(totalHours / 24);
+      if (days === 1) return 'متبقي يوم واحد';
+      if (days === 2) return 'متبقي يومين';
+      return `متبقي ${days} يوم`;
+    }
 
-function calcDiscountedPrice(rawPrice, product) {
-  const base = Math.max(0, Number(rawPrice) || 0);
-  if (!isDiscountActive(product)) {
-    return { base, final: base, badge: '', remaining: '' };
-  }
-  const type = product.discountType;
-  const val = Math.max(0, Number(product.discountValue) || 0);
-  const remaining = getDiscountRemainingText(product);
+    function calcDiscountedPrice(rawPrice, product) {
+      const base = Math.max(0, Number(rawPrice) || 0);
+      if (!isDiscountActive(product)) {
+        return { base, final: base, badge: '', remaining: '' };
+      }
+      const type = product.discountType;
+      const val = Math.max(0, Number(product.discountValue) || 0);
+      const remaining = getDiscountRemainingText(product);
 
-  if (type === 'percent') {
-    const final = Math.round(Math.max(0, base - (base * Math.min(100, val)) / 100) * 100) / 100;
-    return { base, final, badge: `خصم ${val}%`, remaining };
-  }
-  if (type === 'amount') {
-    const final = Math.round(Math.max(0, base - val) * 100) / 100;
-    return { base, final, badge: `خصم ${val}`, remaining };
-  }
-  return { base, final: base, badge: '', remaining: '' };
-}
+      if (type === 'percent') {
+        const final = Math.round(Math.max(0, base - (base * Math.min(100, val)) / 100) * 100) / 100;
+        return { base, final, badge: `خصم ${val}%`, remaining };
+      }
+      if (type === 'amount') {
+        const final = Math.round(Math.max(0, base - val) * 100) / 100;
+        return { base, final, badge: `خصم ${val}`, remaining };
+      }
+      return { base, final: base, badge: '', remaining: '' };
+    }
 
-      function getEffectiveVariant(product, colorName) {
+    function getEffectiveVariant(product, colorName) {
       const basePrice = product.price || '0';
       let image = product.image || '', rawPrice = basePrice, stock = '', note = '';
       if (colorName && product.variants && product.variants[colorName]) {
@@ -1078,11 +1079,19 @@ function calcDiscountedPrice(rawPrice, product) {
       });
     }
 
-    function updateVariantField(colorName, field, value) { colorVariantsDraft[colorName] = { ...(colorVariantsDraft[colorName] || {}), [field]: value }; }
+    function updateVariantField(colorName, field, value) {
+      colorVariantsDraft[colorName] = { ...(colorVariantsDraft[colorName] || {}), [field]: value };
+      refreshLiveDocSizeBadge();
+    }
+
     function handleVariantImage(colorName, inputEl) {
       if (!inputEl.files || !inputEl.files[0]) return;
       const reader = new FileReader();
-      reader.onload = () => { updateVariantField(colorName, 'image', reader.result); renderVariantEditors(); };
+      reader.onload = () => {
+        updateVariantField(colorName, 'image', reader.result);
+        renderVariantEditors();
+        refreshLiveDocSizeBadge();
+      };
       reader.readAsDataURL(inputEl.files[0]);
     }
 
@@ -1096,7 +1105,7 @@ function calcDiscountedPrice(rawPrice, product) {
         btn.onclick = () => {
           if (active) { selectedAdminColors = selectedAdminColors.filter(x => x !== c.name); delete colorVariantsDraft[c.name]; }
           else { selectedAdminColors = [...selectedAdminColors, c.name]; if (!colorVariantsDraft[c.name]) colorVariantsDraft[c.name] = { price: '', stock: '', note: '', image: '' }; }
-          renderAdminColors(); renderVariantEditors();
+          renderAdminColors(); renderVariantEditors(); refreshLiveDocSizeBadge();
         };
         wrap.appendChild(btn);
       });
@@ -1368,7 +1377,108 @@ function calcDiscountedPrice(rawPrice, product) {
       });
     }
 
-   function openAddModal() {
+    function estimateImagePayloadBytes(dataUrl, maxWidth = 700, quality = 0.68) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !String(dataUrl).startsWith('data:image/')) return resolve(0);
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return resolve(new TextEncoder().encode(dataUrl).length);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', quality);
+          resolve(new TextEncoder().encode(compressed).length);
+        };
+        img.onerror = () => resolve(new TextEncoder().encode(dataUrl).length);
+        img.src = dataUrl;
+      });
+    }
+
+    function estimateStoreDocSize(candidateProducts = products) {
+      const payload = {
+        categories,
+        products: candidateProducts,
+        paymentChannels,
+        updatedAt: Date.now()
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
+      return {
+        bytes,
+        kb: (bytes / 1024).toFixed(1)
+      };
+    }
+
+    async function refreshLiveDocSizeBadge() {
+      const badge = document.getElementById('docSizeBadge');
+      if (!badge || !isAdminUnlocked()) return;
+
+      const baseInfo = estimateStoreDocSize();
+      const baseBytes = baseInfo.bytes;
+
+      const name = document.getElementById('pName')?.value.trim() || '';
+      const desc = document.getElementById('pDesc')?.value.trim() || '';
+      const price = document.getElementById('pPrice')?.value.trim() || '0';
+      const currency = document.getElementById('pCurrency')?.value || 'ريال يمني';
+      const colors = [...selectedAdminColors];
+
+      let draftBytes = 0;
+      if (name || desc || colors.length || draftDefaultImage) {
+        const variantsCopy = {};
+        for (const c of colors) {
+          const v = colorVariantsDraft[c] || {};
+          const imgBytes = v.image ? await estimateImagePayloadBytes(v.image) : 0;
+          variantsCopy[c] = {
+            price: v.price || '',
+            stock: v.stock || '',
+            note: v.note || '',
+            imageLen: imgBytes
+          };
+          draftBytes += imgBytes;
+        }
+        const defaultImgBytes = draftDefaultImage ? await estimateImagePayloadBytes(draftDefaultImage) : 0;
+        const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, currency, colors, variantsCopy })).length;
+        draftBytes += defaultImgBytes + metaBytes;
+      }
+
+      const currentProd = editingProductId ? products.find(p => p.id === editingProductId) : null;
+      const oldProdBytes = currentProd ? new TextEncoder().encode(JSON.stringify(currentProd)).length : 0;
+      const projectedBytes = Math.max(0, baseBytes - oldProdBytes + draftBytes);
+
+      const baseKb = (baseBytes / 1024).toFixed(1);
+      const projKb = (projectedBytes / 1024).toFixed(1);
+      const diffKb = ((projectedBytes - baseBytes) / 1024).toFixed(1);
+      const diffSign = Number(diffKb) > 0 ? `+${diffKb}` : diffKb;
+
+      badge.textContent = draftBytes > 0
+        ? `المستند: ${baseKb} → ${projKb} KB (${diffSign})`
+        : `حجم المستند: ${baseKb} KB`;
+
+      if (projectedBytes > 950 * 1024) {
+        badge.style.color = '#b91c1c';
+      } else if (projectedBytes > 750 * 1024) {
+        badge.style.color = '#b45309';
+      } else {
+        badge.style.color = '#0f766e';
+      }
+    }
+
+    function startDocSizeWatcher() {
+      stopDocSizeWatcher();
+      refreshLiveDocSizeBadge();
+      docSizeTimer = setInterval(refreshLiveDocSizeBadge, 1000);
+    }
+
+    function stopDocSizeWatcher() {
+      if (docSizeTimer) {
+        clearInterval(docSizeTimer);
+        docSizeTimer = null;
+      }
+    }
+
+    function openAddModal() {
       if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
       syncCategorySelects();
       editingProductId = null; draftDefaultImage = '';
@@ -1379,29 +1489,26 @@ function calcDiscountedPrice(rawPrice, product) {
       document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
       document.getElementById('pDiscountUntil').value = '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
-      updateDocSizeBadge();
+
       const pImgInput = document.getElementById('pImage');
       if (pImgInput && !pImgInput.dataset.docSizeBound) {
         pImgInput.dataset.docSizeBound = '1';
         pImgInput.addEventListener('change', () => {
           const file = pImgInput.files && pImgInput.files[0];
-          const extraBytes = file ? file.size : 0;
-          const { bytes } = estimateStoreDocSize();
-          const totalBytes = bytes + extraBytes;
-          const totalKb = (totalBytes / 1024).toFixed(1);
-          const badge = document.getElementById('docSizeBadge');
-          if (badge) {
-            badge.textContent = `حجم المستند: ${totalKb} KB`;
-            if (totalBytes > 950 * 1024) {
-              badge.style.color = '#b91c1c';
-            } else if (totalBytes > 750 * 1024) {
-              badge.style.color = '#b45309';
-            } else {
-              badge.style.color = '#0f766e';
-            }
+          if (!file) {
+            draftDefaultImage = '';
+            refreshLiveDocSizeBadge();
+            return;
           }
+          const reader = new FileReader();
+          reader.onload = () => {
+            draftDefaultImage = reader.result;
+            refreshLiveDocSizeBadge();
+          };
+          reader.readAsDataURL(file);
         });
       }
+      startDocSizeWatcher();
     }
 
     function openEditModal(id) {
@@ -1416,22 +1523,14 @@ function calcDiscountedPrice(rawPrice, product) {
       document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
       selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { ...(p.variants?.[c] || {}) }; });
       document.getElementById('pDiscountUntil').value = p.discountUntil || '';
-      renderAdminColors(); renderVariantEditors(); updateDocSizeBadge(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+      renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+      startDocSizeWatcher();
     }
 
-    function closeAddModal() { document.getElementById('addModal').classList.remove('open'); editingProductId = null; }
-    function estimateStoreDocSize(candidateProducts = products) {
-      const payload = {
-        categories,
-        products: candidateProducts,
-        paymentChannels,
-        updatedAt: Date.now()
-      };
-      const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
-      return {
-        bytes,
-        kb: (bytes / 1024).toFixed(1)
-      };
+    function closeAddModal() {
+      stopDocSizeWatcher();
+      document.getElementById('addModal').classList.remove('open');
+      editingProductId = null;
     }
 
     function updateDocSizeBadge(candidateProducts = products) {
@@ -1451,7 +1550,7 @@ function calcDiscountedPrice(rawPrice, product) {
         badge.style.color = '#0f766e';
       }
     }
-    
+
     function saveProduct() {
       const cat = document.getElementById('pCat').value,
         name = document.getElementById('pName').value.trim(),
@@ -1695,7 +1794,7 @@ function calcDiscountedPrice(rawPrice, product) {
       if (!btn) return;
       btn.addEventListener('click', startLoadingAfterWelcome);
     })();
-        let isHandlingPopState = false;
+    let isHandlingPopState = false;
 
     function isAnyOverlayOpen() {
       return Boolean(
