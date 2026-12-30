@@ -1406,22 +1406,70 @@ function calcDiscountedPrice(rawPrice, product) {
       const fileInput = document.getElementById('pImage'), errEl = document.getElementById('saveError');
       if (!name) { errEl.textContent = 'اكتب اسم البضاعة أولاً.'; errEl.style.display = 'block'; return; }
 
-      const commitSave = async (imgData) => {
-        const record = { id: editingProductId || Date.now(), category: cat, name, desc, price, currency, discountType, discountValue, discountUntil, colors, variants, image: imgData };
-        products = editingProductId ? products.map(item => item.id === editingProductId ? record : item) : [...products, record];
-        persistProducts();
+            const compressImageDataUrl = (dataUrl, maxWidth = 700, quality = 0.68) =>
+        new Promise((resolve) => {
+          if (!dataUrl || !String(dataUrl).startsWith('data:image/')) return resolve(dataUrl || '');
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return resolve(dataUrl);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        });
+
+        const commitSave = async (imgData) => {
+        const optimizedImg = await compressImageDataUrl(imgData);
+        const record = {
+          id: editingProductId || Date.now(),
+          category: cat,
+          name,
+          desc,
+          price,
+          currency,
+          discountType,
+          discountValue,
+          discountUntil,
+          colors,
+          variants,
+          image: optimizedImg
+        };
+
+        const prevProducts = [...products];
+        products = editingProductId
+          ? products.map(item => item.id === editingProductId ? record : item)
+          : [...products, record];
+
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+
         const cloudOk = await syncStoreToCloud();
         if (!cloudOk) {
-          errEl.textContent = 'تم الحفظ محلياً، لكن تعذر رفع التحديث إلى Firestore (قد يكون حجم الصور كبيراً).';
+          products = prevProducts;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+          errEl.textContent = 'تعذر رفع التحديث إلى Firestore (قد يكون حجم المستند كبيراً أو الصلاحيات مقيّدة).';
           errEl.style.display = 'block';
-        } else {
-          errEl.style.display = 'none';
+          refreshAllViews();
+          return;
         }
+
+        errEl.style.display = 'none';
         closeAddModal();
         refreshAllViews();
       };
-      if (fileInput.files && fileInput.files[0]) { const reader = new FileReader(); reader.onload = () => commitSave(reader.result); reader.readAsDataURL(fileInput.files[0]); } else commitSave(draftDefaultImage);
-    }
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = () => commitSave(reader.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        commitSave(draftDefaultImage);
+      }
 
     function openOrderById(id) {
       try {
