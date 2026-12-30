@@ -277,8 +277,6 @@
       padding: 10px 12px; margin-top: 8px;
     }
     .variant-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; color: var(--primary-dark); }
-    .variant-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
-    .variant-preview-img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; border: 1px solid #cbd5e1; }
 
     #zoomModal {
       position: fixed; inset: 0; background: rgba(20, 4, 6, 0.94);
@@ -614,7 +612,7 @@
       <input id="pImage" type="file" accept="image/*" />
       <div id="saveError" class="error-msg"></div>
       <div class="row" style="align-items:center;">
-        <span id="docSizeBadge" class="muted" style="font-size:12px; font-weight:700; white-space:nowrap;">حجم المستند: -- KB</span>
+        <span id="docSizeBadge" class="muted" style="font-size:12px; font-weight:700; white-space:nowrap;">الإضافة: 0 KB</span>
         <button type="button" class="btn" style="flex:1;" onclick="saveProduct()">حفظ التغييرات</button>
         <button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="closeAddModal()">إلغاء</button>
       </div>
@@ -1040,9 +1038,8 @@
       let image = product.image || '', rawPrice = basePrice, stock = '', note = '';
       if (colorName && product.variants && product.variants[colorName]) {
         const v = product.variants[colorName];
-        image = v.image || image;
-        if (v.price !== '' && v.price !== undefined) rawPrice = v.price;
-        stock = v.stock || ''; note = v.note || '';
+        image = product.image || '';
+        note = v.note || '';
       }
       const pricing = calcDiscountedPrice(rawPrice, product);
       return {
@@ -1060,20 +1057,15 @@
       const wrap = document.getElementById('variantEditorsWrap'); wrap.innerHTML = '';
       if (!selectedAdminColors.length) return;
       selectedAdminColors.forEach(colorName => {
-        const v = colorVariantsDraft[colorName] || { price: '', stock: '', note: '', image: '' };
+        const v = colorVariantsDraft[colorName] || { note: '' };
         const box = document.createElement('div'); box.className = 'variant-box';
         box.innerHTML = `
           <div class="variant-head">
             <span class="chip-dot" style="background:${getColorHex(colorName)}"></span>
             <span>بضاعة اللون: ${colorName}</span>
-            ${v.image ? `<img class="variant-preview-img" src="${v.image}" alt="${colorName}" style="margin-right:auto;">` : ''}
           </div>
-          <div class="variant-grid">
-            <div><label style="margin-top:6px;">سعر اللون (اختياري)</label><input type="number" placeholder="نفس السعر الأساسي" value="${v.price || ''}" oninput="updateVariantField('${colorName}','price',this.value)" /></div>
-            <div><label style="margin-top:6px;">الكمية المتوفرة</label><input type="number" placeholder="مثال: 3" value="${v.stock || ''}" oninput="updateVariantField('${colorName}','stock',this.value)" /></div>
-          </div>
-          <label style="margin-top:6px;">ملاحظة للون (اختياري)</label><input placeholder="مثال: سوار ستانلس أو تطريز خاص" value="${v.note || ''}" oninput="updateVariantField('${colorName}','note',this.value)" />
-          <label style="margin-top:6px;">صورة خاصة بهذا اللون (اختياري)</label><input type="file" accept="image/*" onchange="handleVariantImage('${colorName}', this)" />
+          <label style="margin-top:6px;">ملاحظة للون (اختياري)</label>
+          <input placeholder="مثال: سوار ستانلس أو تطريز خاص" value="${v.note || ''}" oninput="updateVariantField('${colorName}','note',this.value)" />
         `;
         wrap.appendChild(box);
       });
@@ -1084,17 +1076,6 @@
       refreshLiveDocSizeBadge();
     }
 
-    function handleVariantImage(colorName, inputEl) {
-      if (!inputEl.files || !inputEl.files[0]) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        updateVariantField(colorName, 'image', reader.result);
-        renderVariantEditors();
-        refreshLiveDocSizeBadge();
-      };
-      reader.readAsDataURL(inputEl.files[0]);
-    }
-
     function renderAdminColors() {
       const wrap = document.getElementById('adminColorsGrid'); wrap.innerHTML = '';
       AVAILABLE_COLORS.forEach(c => {
@@ -1103,8 +1084,13 @@
         btn.className = `color-chip ${active ? 'selected' : ''}`;
         btn.innerHTML = `<span class="chip-dot" style="background:${c.hex}"></span>${c.name}`;
         btn.onclick = () => {
-          if (active) { selectedAdminColors = selectedAdminColors.filter(x => x !== c.name); delete colorVariantsDraft[c.name]; }
-          else { selectedAdminColors = [...selectedAdminColors, c.name]; if (!colorVariantsDraft[c.name]) colorVariantsDraft[c.name] = { price: '', stock: '', note: '', image: '' }; }
+          if (active) {
+            selectedAdminColors = selectedAdminColors.filter(x => x !== c.name);
+            delete colorVariantsDraft[c.name];
+          } else {
+            selectedAdminColors = [...selectedAdminColors, c.name];
+            if (!colorVariantsDraft[c.name]) colorVariantsDraft[c.name] = { note: '' };
+          }
           renderAdminColors(); renderVariantEditors(); refreshLiveDocSizeBadge();
         };
         wrap.appendChild(btn);
@@ -1141,7 +1127,7 @@
         grid.appendChild(btn);
       });
       const v = getEffectiveVariant(product, selectedCustomerColor);
-      infoBox.textContent = [v.stock ? `المتوفر: ${v.stock}` : '', v.note ? `تفاصيل اللون: ${v.note}` : ''].filter(Boolean).join(' • ');
+      infoBox.textContent = v.note ? `تفاصيل اللون: ${v.note}` : '';
     }
 
     function updateOrderSummaryText() {
@@ -1355,7 +1341,7 @@
         const currency = p.currency || 'ريال يمني', colors = Array.isArray(p.colors) ? p.colors : [];
         const activeColor = activeCardColorByProduct[p.id] || colors[0] || '', v = getEffectiveVariant(p, activeColor);
         const swatchesHtml = colors.length ? `<div class="swatches-preview">${colors.map(c => `<span class="swatch-dot ${c === activeColor ? 'active' : ''}" style="background:${getColorHex(c)}" title="${c}" onclick="selectCardColor(${p.id},'${c}')"></span>`).join('')}</div>` : '';
-        const stockText = [activeColor ? `اللون: ${activeColor}` : '', v.stock ? `متوفر: ${v.stock}` : '', v.note || ''].filter(Boolean).join(' • ');
+        const stockText = [activeColor ? `اللون: ${activeColor}` : '', v.note || ''].filter(Boolean).join(' • ');
         const hasDiscount = Boolean(v.badge) && v.price < v.basePrice;
         const badgeHtml = hasDiscount
           ? `<div class="discount-wrap">
@@ -1429,14 +1415,9 @@
         const variantsCopy = {};
         for (const c of colors) {
           const v = colorVariantsDraft[c] || {};
-          const imgBytes = v.image ? await estimateImagePayloadBytes(v.image) : 0;
           variantsCopy[c] = {
-            price: v.price || '',
-            stock: v.stock || '',
-            note: v.note || '',
-            imageLen: imgBytes
+            note: v.note || ''
           };
-          draftBytes += imgBytes;
         }
         const defaultImgBytes = draftDefaultImage ? await estimateImagePayloadBytes(draftDefaultImage) : 0;
         const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, currency, colors, variantsCopy })).length;
@@ -1520,7 +1501,7 @@
       document.getElementById('pPrice').value = p.price || ''; document.getElementById('pCurrency').value = p.currency || 'ريال يمني';
       document.getElementById('pDiscountType').value = p.discountType || 'none'; document.getElementById('pDiscountValue').value = p.discountValue || '';
       document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
-      selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { ...(p.variants?.[c] || {}) }; });
+      selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { note: p.variants?.[c]?.note || '' }; });
       document.getElementById('pDiscountUntil').value = p.discountUntil || '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
       startDocSizeWatcher();
@@ -1530,24 +1511,6 @@
       stopDocSizeWatcher();
       document.getElementById('addModal').classList.remove('open');
       editingProductId = null;
-    }
-
-    function updateDocSizeBadge(candidateProducts = products) {
-      const badge = document.getElementById('docSizeBadge');
-      if (!badge) return;
-      if (!isAdminUnlocked()) {
-        badge.textContent = '';
-        return;
-      }
-      const { bytes, kb } = estimateStoreDocSize(candidateProducts);
-      badge.textContent = `حجم المستند: ${kb} KB`;
-      if (bytes > 950 * 1024) {
-        badge.style.color = '#b91c1c';
-      } else if (bytes > 750 * 1024) {
-        badge.style.color = '#b45309';
-      } else {
-        badge.style.color = '#0f766e';
-      }
     }
 
     function saveProduct() {
@@ -1562,7 +1525,11 @@
       const colors = [...selectedAdminColors],
         variants = {};
       colors.forEach(c => {
-        variants[c] = { ...(colorVariantsDraft[c] || {}) };
+        const v = colorVariantsDraft[c] || {};
+        variants[c] = {
+          note: v.note || '',
+          image: ''
+        };
       });
       const fileInput = document.getElementById('pImage'),
         errEl = document.getElementById('saveError');
@@ -1795,15 +1762,6 @@
     })();
     let isHandlingPopState = false;
 
-    function isAnyOverlayOpen() {
-      return Boolean(
-        document.getElementById('zoomModal')?.classList.contains('open') ||
-        document.getElementById('addModal')?.classList.contains('open') ||
-        document.getElementById('orderModal')?.classList.contains('open') ||
-        document.getElementById('sideDrawer')?.classList.contains('open')
-      );
-    }
-
     function closeTopOverlay() {
       if (document.getElementById('zoomModal')?.classList.contains('open')) {
         closeZoomModal();
@@ -1925,7 +1883,6 @@
       sendWhatsAppOrder,
       sendWhatsAppMessage,
       updateVariantField,
-      handleVariantImage,
       selectCardColor,
       openOrderById,
       openZoomById,
