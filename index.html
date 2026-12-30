@@ -1368,7 +1368,7 @@ function calcDiscountedPrice(rawPrice, product) {
       });
     }
 
-    function openAddModal() {
+   function openAddModal() {
       if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
       syncCategorySelects();
       editingProductId = null; draftDefaultImage = '';
@@ -1379,19 +1379,30 @@ function calcDiscountedPrice(rawPrice, product) {
       document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
       document.getElementById('pDiscountUntil').value = '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
-  updateDocSizeBadge();
-  const pImgInput = document.getElementById('pImage');
-  if (pImgInput && !pImgInput.dataset.docSizeBound) {
-    pImgInput.dataset.docSizeBound = '1';
-    pImgInput.addEventListener('change', () => {
-      const file = pImgInput.files && pImgInput.files[0];
-      const extraBytes = file ? file.size : 0;
-      const { bytes } = estimateStoreDocSize();
-      const totalKb = ((bytes + extraBytes) / 1024).toFixed(1);
-      const badge = document.getElementById('docSizeBadge');
-      if (badge) badge.textContent = `حجم المستند: ${totalKb} KB`;
-    });
-  }
+      updateDocSizeBadge();
+      const pImgInput = document.getElementById('pImage');
+      if (pImgInput && !pImgInput.dataset.docSizeBound) {
+        pImgInput.dataset.docSizeBound = '1';
+        pImgInput.addEventListener('change', () => {
+          const file = pImgInput.files && pImgInput.files[0];
+          const extraBytes = file ? file.size : 0;
+          const { bytes } = estimateStoreDocSize();
+          const totalBytes = bytes + extraBytes;
+          const totalKb = (totalBytes / 1024).toFixed(1);
+          const badge = document.getElementById('docSizeBadge');
+          if (badge) {
+            badge.textContent = `حجم المستند: ${totalKb} KB`;
+            if (totalBytes > 950 * 1024) {
+              badge.style.color = '#b91c1c';
+            } else if (totalBytes > 750 * 1024) {
+              badge.style.color = '#b45309';
+            } else {
+              badge.style.color = '#0f766e';
+            }
+          }
+        });
+      }
+    }
 
     function openEditModal(id) {
       if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
