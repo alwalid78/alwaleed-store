@@ -1447,14 +1447,13 @@
       const oldProdBytes = currentProd ? new TextEncoder().encode(JSON.stringify(currentProd)).length : 0;
       const projectedBytes = Math.max(0, baseBytes - oldProdBytes + draftBytes);
 
-      const baseKb = (baseBytes / 1024).toFixed(1);
-      const projKb = (projectedBytes / 1024).toFixed(1);
-      const diffKb = ((projectedBytes - baseBytes) / 1024).toFixed(1);
-      const diffSign = Number(diffKb) > 0 ? `+${diffKb}` : diffKb;
+      const diffBytes = projectedBytes - baseBytes;
+      const diffKb = (diffBytes / 1024).toFixed(1);
+      const diffSign = diffBytes > 0 ? '+' : '';
 
       badge.textContent = draftBytes > 0
-        ? `المستند: ${baseKb} → ${projKb} KB (${diffSign})`
-        : `حجم المستند: ${baseKb} KB`;
+        ? `الإضافة: ${diffSign}${diffKb} KB`
+        : 'الإضافة: 0 KB';
 
       if (projectedBytes > 950 * 1024) {
         badge.style.color = '#b91c1c';
