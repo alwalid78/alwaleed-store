@@ -1398,15 +1398,28 @@ function calcDiscountedPrice(rawPrice, product) {
     function closeAddModal() { document.getElementById('addModal').classList.remove('open'); editingProductId = null; }
 
     function saveProduct() {
-      const cat = document.getElementById('pCat').value, name = document.getElementById('pName').value.trim(), desc = document.getElementById('pDesc').value.trim();
-      const price = document.getElementById('pPrice').value.trim() || '0', currency = document.getElementById('pCurrency').value || 'ريال يمني';
+      const cat = document.getElementById('pCat').value,
+        name = document.getElementById('pName').value.trim(),
+        desc = document.getElementById('pDesc').value.trim();
+      const price = document.getElementById('pPrice').value.trim() || '0',
+        currency = document.getElementById('pCurrency').value || 'ريال يمني';
       const discountUntil = document.getElementById('pDiscountUntil').value || '';
-      const discountType = document.getElementById('pDiscountType').value || 'none', discountValue = document.getElementById('pDiscountValue').value.trim() || '';
-      const colors = [...selectedAdminColors], variants = {}; colors.forEach(c => { variants[c] = { ...(colorVariantsDraft[c] || {}) }; });
-      const fileInput = document.getElementById('pImage'), errEl = document.getElementById('saveError');
-      if (!name) { errEl.textContent = 'اكتب اسم البضاعة أولاً.'; errEl.style.display = 'block'; return; }
+      const discountType = document.getElementById('pDiscountType').value || 'none',
+        discountValue = document.getElementById('pDiscountValue').value.trim() || '';
+      const colors = [...selectedAdminColors],
+        variants = {};
+      colors.forEach(c => {
+        variants[c] = { ...(colorVariantsDraft[c] || {}) };
+      });
+      const fileInput = document.getElementById('pImage'),
+        errEl = document.getElementById('saveError');
+      if (!name) {
+        errEl.textContent = 'اكتب اسم البضاعة أولاً.';
+        errEl.style.display = 'block';
+        return;
+      }
 
-            const compressImageDataUrl = (dataUrl, maxWidth = 700, quality = 0.68) =>
+      const compressImageDataUrl = (dataUrl, maxWidth = 700, quality = 0.68) =>
         new Promise((resolve) => {
           if (!dataUrl || !String(dataUrl).startsWith('data:image/')) return resolve(dataUrl || '');
           const img = new Image();
@@ -1424,7 +1437,7 @@ function calcDiscountedPrice(rawPrice, product) {
           img.src = dataUrl;
         });
 
-        const commitSave = async (imgData) => {
+      const commitSave = async (imgData) => {
         const optimizedImg = await compressImageDataUrl(imgData);
         const record = {
           id: editingProductId || Date.now(),
@@ -1470,6 +1483,7 @@ function calcDiscountedPrice(rawPrice, product) {
       } else {
         commitSave(draftDefaultImage);
       }
+    }
 
     function openOrderById(id) {
       try {
