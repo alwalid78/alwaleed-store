@@ -166,6 +166,20 @@
       font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
       pointer-events: none;
     }
+    .discount-wrap {
+      position: absolute; top: 8px; right: 8px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+      pointer-events: none;
+    }
+    .discount-badge-new {
+      background: #dc2626; color: #fff;
+      font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+    }
+    .discount-timer-badge {
+      background: rgba(17, 24, 39, 0.85); color: #fde047;
+      font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px;
+      border: 1px solid rgba(253, 224, 71, 0.4);
+    }
     .card-body { padding: 12px; display: flex; flex-direction: column; flex: 1; }
     .title { font-weight: 800; font-size: 15px; color: #111827; }
     .price-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
@@ -992,9 +1006,11 @@ function getDiscountRemainingText(product) {
   const diffMs = Date.parse(product.discountUntil) - Date.now();
   if (diffMs <= 0) return '';
   const totalHours = Math.ceil(diffMs / (1000 * 60 * 60));
-  if (totalHours < 24) return `ينتهي خلال ${totalHours} ساعة`;
+  if (totalHours < 24) return `متبقي ${totalHours} ساعة`;
   const days = Math.ceil(totalHours / 24);
-  return `ينتهي خلال ${days} يوم`;
+  if (days === 1) return 'متبقي يوم واحد';
+  if (days === 2) return 'متبقي يومين';
+  return `متبقي ${days} يوم`;
 }
 
 function calcDiscountedPrice(rawPrice, product) {
@@ -1017,7 +1033,7 @@ function calcDiscountedPrice(rawPrice, product) {
   return { base, final: base, badge: '', remaining: '' };
 }
 
-   function getEffectiveVariant(product, colorName) {
+      function getEffectiveVariant(product, colorName) {
       const basePrice = product.price || '0';
       let image = product.image || '', rawPrice = basePrice, stock = '', note = '';
       if (colorName && product.variants && product.variants[colorName]) {
@@ -1027,7 +1043,15 @@ function calcDiscountedPrice(rawPrice, product) {
         stock = v.stock || ''; note = v.note || '';
       }
       const pricing = calcDiscountedPrice(rawPrice, product);
-      return { image, price: pricing.final, basePrice: pricing.base, badge: pricing.badge, stock, note };
+      return {
+        image,
+        price: pricing.final,
+        basePrice: pricing.base,
+        badge: pricing.badge,
+        remaining: pricing.remaining,
+        stock,
+        note
+      };
     }
 
     function renderVariantEditors() {
@@ -1323,13 +1347,18 @@ function calcDiscountedPrice(rawPrice, product) {
         const swatchesHtml = colors.length ? `<div class="swatches-preview">${colors.map(c => `<span class="swatch-dot ${c === activeColor ? 'active' : ''}" style="background:${getColorHex(c)}" title="${c}" onclick="selectCardColor(${p.id},'${c}')"></span>`).join('')}</div>` : '';
         const stockText = [activeColor ? `اللون: ${activeColor}` : '', v.stock ? `متوفر: ${v.stock}` : '', v.note || ''].filter(Boolean).join(' • ');
         const hasDiscount = Boolean(v.badge) && v.price < v.basePrice;
+        const badgeHtml = hasDiscount
+          ? `<div class="discount-wrap">
+               <span class="discount-badge-new">${v.badge}</span>
+               ${v.remaining ? `<span class="discount-timer-badge">${v.remaining}</span>` : ''}
+             </div>`
+          : '';
         const card = document.createElement('div'); card.className = 'card';
         card.innerHTML = `
-          ${v.image ? `<div class="img-wrap" onclick="openZoomById(${p.id})"><img src="${v.image}" alt="${p.name}">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap muted" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;">${hasDiscount ? `<span class="discount-badge">${v.badge}</span>` : ''}بدون صورة</div>`}
+          ${v.image ? `<div class="img-wrap" onclick="openZoomById(${p.id})"><img src="${v.image}" alt="${p.name}">${badgeHtml}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap muted" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;">${badgeHtml}بدون صورة</div>`}
           <div class="card-body">
             <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
             <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
-            ${v.remaining ? `<div class="stock-note" style="color:#b91c1c;">${v.remaining}</div>` : ''}
             <div class="alt-price">${getConvertedPriceText(v.price, currency)}</div>
             <div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById(${p.id})">شراء البضاعة</button></div>
           </div>
