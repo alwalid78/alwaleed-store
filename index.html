@@ -613,9 +613,10 @@
       <label>صورة البضاعة الافتراضية من جهازك</label>
       <input id="pImage" type="file" accept="image/*" />
       <div id="saveError" class="error-msg"></div>
-      <div class="row">
-        <button class="btn" style="flex:1;" onclick="saveProduct()">حفظ التغييرات</button>
-        <button class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="closeAddModal()">إلغاء</button>
+      <div class="row" style="align-items:center;">
+        <span id="docSizeBadge" class="muted" style="font-size:12px; font-weight:700; white-space:nowrap;">حجم المستند: -- KB</span>
+        <button type="button" class="btn" style="flex:1;" onclick="saveProduct()">حفظ التغييرات</button>
+        <button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="closeAddModal()">إلغاء</button>
       </div>
     </div>
   </div>
@@ -1378,6 +1379,12 @@ function calcDiscountedPrice(rawPrice, product) {
       document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
       document.getElementById('pDiscountUntil').value = '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+  updateDocSizeBadge();
+  const pImgInput = document.getElementById('pImage');
+  if (pImgInput && !pImgInput.dataset.docSizeBound) {
+    pImgInput.dataset.docSizeBound = '1';
+    pImgInput.addEventListener('change', () => updateDocSizeBadge());
+  }
     }
 
     function openEditModal(id) {
@@ -1392,11 +1399,42 @@ function calcDiscountedPrice(rawPrice, product) {
       document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
       selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { ...(p.variants?.[c] || {}) }; });
       document.getElementById('pDiscountUntil').value = p.discountUntil || '';
-      renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+      renderAdminColors(); renderVariantEditors(); updateDocSizeBadge(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
     }
 
     function closeAddModal() { document.getElementById('addModal').classList.remove('open'); editingProductId = null; }
+    function estimateStoreDocSize(candidateProducts = products) {
+      const payload = {
+        categories,
+        products: candidateProducts,
+        paymentChannels,
+        updatedAt: Date.now()
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
+      return {
+        bytes,
+        kb: (bytes / 1024).toFixed(1)
+      };
+    }
 
+    function updateDocSizeBadge(candidateProducts = products) {
+      const badge = document.getElementById('docSizeBadge');
+      if (!badge) return;
+      if (!isAdminUnlocked()) {
+        badge.textContent = '';
+        return;
+      }
+      const { bytes, kb } = estimateStoreDocSize(candidateProducts);
+      badge.textContent = `حجم المستند: ${kb} KB`;
+      if (bytes > 950 * 1024) {
+        badge.style.color = '#b91c1c';
+      } else if (bytes > 750 * 1024) {
+        badge.style.color = '#b45309';
+      } else {
+        badge.style.color = '#0f766e';
+      }
+    }
+    
     function saveProduct() {
       const cat = document.getElementById('pCat').value,
         name = document.getElementById('pName').value.trim(),
