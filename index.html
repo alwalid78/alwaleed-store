@@ -160,12 +160,6 @@
       font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
       pointer-events: none;
     }
-    .discount-badge {
-      position: absolute; top: 8px; right: 8px;
-      background: #dc2626; color: #fff;
-      font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
-      pointer-events: none;
-    }
     .discount-wrap {
       position: absolute; top: 8px; right: 8px;
       display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
@@ -487,7 +481,7 @@
 
         <hr class="section-divider" />
 
-                <div class="admin-toolbar">
+        <div class="admin-toolbar">
           <div id="adminFilterPills" class="filter-pills"></div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button type="button" class="btn-del" title="تنظيف صور الألوان القديمة" aria-label="تنظيف صور الألوان القديمة" onclick="cleanupOldVariantImages()">🗑️</button>
@@ -1068,8 +1062,11 @@
             <span>بضاعة اللون: ${colorName}</span>
           </div>
           <label style="margin-top:6px;">ملاحظة للون (اختياري)</label>
-          <input placeholder="مثال: سوار ستانلس أو تطريز خاص" value="${v.note || ''}" oninput="updateVariantField('${colorName}','note',this.value)" />
+          <input placeholder="مثال: سوار ستانلس أو تطريز خاص" />
         `;
+        const input = box.querySelector('input');
+        input.value = v.note || '';
+        input.addEventListener('input', (e) => updateVariantField(colorName, 'note', e.target.value));
         wrap.appendChild(box);
       });
     }
@@ -1210,10 +1207,17 @@
       });
     }
 
-    function deleteProductFromAdmin(id) {
+    async function deleteProductFromAdmin(id) {
       if (!isAdminUnlocked() || !confirm('هل أنت متأكد من حذف هذا المنتج؟')) return;
+      const prevProducts = [...products];
       products = products.filter(p => p.id !== id);
-      persistProducts();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+      const ok = await syncStoreToCloud();
+      if (!ok) {
+        products = prevProducts;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+        alert('تعذر حذف المنتج من Firestore.');
+      }
       refreshAllViews();
     }
 
@@ -1856,42 +1860,43 @@
     try {
       history.replaceState({ storeView: 'home' }, '', location.href);
     } catch (_) {}
-async function cleanupOldVariantImages() {
-  if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
-  if (!confirm('سيتم حذف صور الألوان القديمة فقط مع الإبقاء على الألوان وملاحظاتها. هل تريد المتابعة؟')) return;
 
-  let cleanedCount = 0;
-  const prevProducts = JSON.parse(JSON.stringify(products));
+    async function cleanupOldVariantImages() {
+      if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
+      if (!confirm('سيتم حذف صور الألوان القديمة فقط مع الإبقاء على الألوان وملاحظاتها. هل تريد المتابعة؟')) return;
 
-  products = products.map(p => {
-    if (!p || !p.variants || typeof p.variants !== 'object') return p;
-    const nextVariants = {};
-    Object.entries(p.variants).forEach(([colorName, v]) => {
-      const hadImage = Boolean(v && v.image);
-      if (hadImage) cleanedCount += 1;
-      nextVariants[colorName] = {
-        note: (v && v.note) || '',
-        image: ''
-      };
-    });
-    return { ...p, variants: nextVariants };
-  });
+      let cleanedCount = 0;
+      const prevProducts = JSON.parse(JSON.stringify(products));
 
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+      products = products.map(p => {
+        if (!p || !p.variants || typeof p.variants !== 'object') return p;
+        const nextVariants = {};
+        Object.entries(p.variants).forEach(([colorName, v]) => {
+          const hadImage = Boolean(v && v.image);
+          if (hadImage) cleanedCount += 1;
+          nextVariants[colorName] = {
+            note: (v && v.note) || '',
+            image: ''
+          };
+        });
+        return { ...p, variants: nextVariants };
+      });
 
-  const ok = await syncStoreToCloud();
-  if (!ok) {
-    products = prevProducts;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
-    alert('تعذر رفع التنظيف إلى Firestore (تحقق من الصلاحيات أو حجم المستند).');
-    refreshAllViews();
-    return;
-  }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
 
-  refreshAllViews();
-  alert(`تم التنظيف ورفع التحديث. عدد صور الألوان المفرّغة: ${cleanedCount}`);
-}
-    
+      const ok = await syncStoreToCloud();
+      if (!ok) {
+        products = prevProducts;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+        alert('تعذر رفع التنظيف إلى Firestore (تحقق من الصلاحيات أو حجم المستند).');
+        refreshAllViews();
+        return;
+      }
+
+      refreshAllViews();
+      alert(`تم التنظيف ورفع التحديث. عدد صور الألوان المفرّغة: ${cleanedCount}`);
+    }
+
     Object.assign(window, {
       handleTitleTap,
       goHome,
