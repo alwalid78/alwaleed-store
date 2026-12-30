@@ -610,7 +610,7 @@
       <input id="pImage" type="file" accept="image/*" />
       <div id="saveError" class="error-msg"></div>
       <div class="row" style="align-items:center;">
-        <span id="docSizeBadge" class="muted" style="font-size:12px; font-weight:700; white-space:nowrap;">الإضافة: 0 KB</span>
+        <span id="docSizeBadge" class="muted" style="font-size:12px; font-weight:700; white-space:nowrap;">حجم المنتج: 0 KB</span>
         <button type="button" class="btn" style="flex:1;" onclick="saveProduct()">حفظ التغييرات</button>
         <button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="closeAddModal()">إلغاء</button>
       </div>
@@ -662,7 +662,11 @@
     import {
       getFirestore,
       doc,
+      collection,
+      getDoc,
+      getDocs,
       setDoc,
+      deleteDoc,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -681,6 +685,8 @@
     const db = getFirestore(app);
 
     const STORE_DOC_REF = doc(db, 'store_config', 'alwaleed_main');
+    const PRODUCTS_COL_REF = collection(db, 'products');
+    const productDocRef = (id) => doc(db, 'products', String(id));
 
     const DEFAULT_CATEGORIES = [
       {
@@ -772,6 +778,7 @@
     let selectedCustomerColor = '', selectedShirtSize = '', titleTaps = 0, tapTimer = null;
     let zoomScale = 1, panX = 0, panY = 0, isDragging = false, dragStartX = 0, dragStartY = 0;
     let isRemoteUpdating = false;
+    let migrationDone = false;
     let pct = 0;
     let loaderTimer = null;
     let docSizeTimer = null;
@@ -783,42 +790,88 @@
       if (currentView === 'admin') renderAdminPage();
     }
 
-    async function syncStoreToCloud() {
+    async function syncStoreMetaToCloud() {
       if (isRemoteUpdating) return true;
       try {
         await setDoc(STORE_DOC_REF, {
           categories,
-          products,
           paymentChannels,
           updatedAt: Date.now()
         }, { merge: true });
         return true;
       } catch (err) {
-        console.error('Firestore sync error:', err);
+        console.error('Firestore meta sync error:', err);
         return false;
+      }
+    }
+
+    async function saveProductToCloud(productRecord) {
+      if (isRemoteUpdating) return true;
+      try {
+        await setDoc(productDocRef(productRecord.id), {
+          ...productRecord,
+          updatedAt: Date.now()
+        }, { merge: true });
+        return true;
+      } catch (err) {
+        console.error('Firestore product save error:', err);
+        return false;
+      }
+    }
+
+    async function deleteProductFromCloud(productId) {
+      if (isRemoteUpdating) return true;
+      try {
+        await deleteDoc(productDocRef(productId));
+        return true;
+      } catch (err) {
+        console.error('Firestore product delete error:', err);
+        return false;
+      }
+    }
+
+    async function migrateLegacyProductsIfNeeded(legacyProducts) {
+      if (migrationDone || !Array.isArray(legacyProducts) || !legacyProducts.length) return;
+      migrationDone = true;
+      try {
+        const existingSnap = await getDocs(PRODUCTS_COL_REF);
+        if (!existingSnap.empty) return;
+
+        for (let i = 0; i < legacyProducts.length; i++) {
+          const item = legacyProducts[i];
+          if (!item) continue;
+          const id = item.id || (Date.now() + i);
+          await setDoc(productDocRef(id), {
+            ...item,
+            id,
+            order: item.order ?? i,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+
+        await setDoc(STORE_DOC_REF, { products: [], updatedAt: Date.now() }, { merge: true });
+      } catch (err) {
+        console.error('Legacy migration error:', err);
       }
     }
 
     function persistCategories() {
       let localOk = false;
       try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); localOk = true; } catch (_) { localOk = false; }
-      syncStoreToCloud();
+      syncStoreMetaToCloud();
       return localOk;
     }
-    function persistProducts() {
-      let localOk = false;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); localOk = true; } catch (_) { localOk = false; }
-      syncStoreToCloud();
-      return localOk;
+    function persistProductsLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); return true; } catch (_) { return false; }
     }
     function persistChannels() {
       try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(paymentChannels)); } catch (_) {}
-      syncStoreToCloud();
+      syncStoreMetaToCloud();
     }
 
-    onSnapshot(STORE_DOC_REF, (snap) => {
+    onSnapshot(STORE_DOC_REF, async (snap) => {
       if (!snap.exists()) {
-        syncStoreToCloud();
+        syncStoreMetaToCloud();
         return;
       }
       const data = snap.data() || {};
@@ -828,10 +881,6 @@
           categories = data.categories;
           try { localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories)); } catch (_) {}
         }
-        if (Array.isArray(data.products)) {
-          products = data.products;
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
-        }
         if (Array.isArray(data.paymentChannels) && data.paymentChannels.length) {
           paymentChannels = data.paymentChannels;
           if (!paymentChannels.some(c => c.id === selectedChannelId)) {
@@ -839,12 +888,34 @@
           }
           try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(paymentChannels)); } catch (_) {}
         }
+        if (Array.isArray(data.products) && data.products.length) {
+          await migrateLegacyProductsIfNeeded(data.products);
+        }
         refreshAllViews();
       } finally {
         isRemoteUpdating = false;
       }
     }, (err) => {
-      console.error('Firestore listener error:', err);
+      console.error('Firestore meta listener error:', err);
+    });
+
+    onSnapshot(PRODUCTS_COL_REF, (snapshot) => {
+      isRemoteUpdating = true;
+      try {
+        const list = [];
+        snapshot.forEach((docSnap) => {
+          const item = docSnap.data() || {};
+          list.push({ ...item, id: item.id ?? docSnap.id });
+        });
+        list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || Number(a.id) - Number(b.id));
+        products = list;
+        persistProductsLocal();
+        refreshAllViews();
+      } finally {
+        isRemoteUpdating = false;
+      }
+    }, (err) => {
+      console.error('Firestore products listener error:', err);
     });
 
     function getCategoryObj(catId) {
@@ -944,18 +1015,22 @@
       refreshAllViews();
     }
 
-    function deleteCategory(catId) {
+    async function deleteCategory(catId) {
       if (!isAdminUnlocked()) return;
       const cat = categories.find(c => c.id === catId);
       if (!cat || cat.locked) { alert('الفئات الأساسية لا يمكن حذفها، يمكنك تعديلها فقط.'); return; }
       if (!confirm(`حذف الفئة "${cat.title}"؟ سيتم نقل منتجاتها إلى أول فئة.`)) return;
       const remaining = categories.filter(c => c.id !== catId);
       const fallbackId = remaining[0]?.id || 'watches';
+      const affected = products.filter(p => p.category === catId);
       products = products.map(p => p.category === catId ? { ...p, category: fallbackId } : p);
       categories = remaining;
       if (adminFilter === catId) adminFilter = 'all';
       persistCategories();
-      persistProducts();
+      persistProductsLocal();
+      for (const item of affected) {
+        await saveProductToCloud({ ...item, category: fallbackId });
+      }
       refreshAllViews();
     }
 
@@ -1202,7 +1277,7 @@
         row.innerHTML = `
           ${p.image ? `<img class="admin-thumb" src="${p.image}" alt="${p.name}">` : `<div class="admin-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">بدون صورة</div>`}
           <div class="admin-meta"><div class="admin-meta-title">${p.name}</div><div class="admin-meta-sub">${catLabel} • ${formatNum(p.price)} ${currency}${discInfo}</div></div>
-          <div class="admin-item-actions"><button type="button" class="btn-edit" onclick="openEditModal(${p.id})">تعديل</button><button type="button" class="btn-del" onclick="deleteProductFromAdmin(${p.id})">حذف</button></div>
+          <div class="admin-item-actions"><button type="button" class="btn-edit" onclick="openEditModal('${p.id}')">تعديل</button><button type="button" class="btn-del" onclick="deleteProductFromAdmin('${p.id}')">حذف</button></div>
         `;
         listEl.appendChild(row);
       });
@@ -1211,12 +1286,12 @@
     async function deleteProductFromAdmin(id) {
       if (!isAdminUnlocked() || !confirm('هل أنت متأكد من حذف هذا المنتج؟')) return;
       const prevProducts = [...products];
-      products = products.filter(p => p.id !== id);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
-      const ok = await syncStoreToCloud();
+      products = products.filter(p => String(p.id) !== String(id));
+      persistProductsLocal();
+      const ok = await deleteProductFromCloud(id);
       if (!ok) {
         products = prevProducts;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+        persistProductsLocal();
         alert('تعذر حذف المنتج من Firestore.');
       }
       refreshAllViews();
@@ -1314,7 +1389,7 @@
     function resetZoom() { zoomScale = 1; panX = 0; panY = 0; applyZoomTransform(); }
     function adjustZoom(delta) { zoomScale = Math.min(4, Math.max(1, Number((zoomScale + delta).toFixed(2)))); if (zoomScale === 1) { panX = 0; panY = 0; } applyZoomTransform(); }
     function openZoomById(id) {
-      const p = products.find(item => item.id === id); if (!p) return;
+      const p = products.find(item => String(item.id) === String(id)); if (!p) return;
       const activeColor = activeCardColorByProduct[p.id] || (p.colors && p.colors[0]) || '';
       const v = getEffectiveVariant(p, activeColor); if (!v.image) return;
       zoomedProductId = p.id; document.getElementById('zoomTitle').textContent = activeColor ? `${p.name} (${activeColor})` : p.name;
@@ -1348,7 +1423,7 @@
       list.forEach(p => {
         const currency = p.currency || 'ريال يمني', colors = Array.isArray(p.colors) ? p.colors : [];
         const activeColor = activeCardColorByProduct[p.id] || colors[0] || '', v = getEffectiveVariant(p, activeColor);
-        const swatchesHtml = colors.length ? `<div class="swatches-preview">${colors.map(c => `<span class="swatch-dot ${c === activeColor ? 'active' : ''}" style="background:${getColorHex(c)}" title="${c}" onclick="selectCardColor(${p.id},'${c}')"></span>`).join('')}</div>` : '';
+        const swatchesHtml = colors.length ? `<div class="swatches-preview">${colors.map(c => `<span class="swatch-dot ${c === activeColor ? 'active' : ''}" style="background:${getColorHex(c)}" title="${c}" onclick="selectCardColor('${p.id}','${c}')"></span>`).join('')}</div>` : '';
         const stockText = [activeColor ? `اللون: ${activeColor}` : '', v.note || ''].filter(Boolean).join(' • ');
         const hasDiscount = Boolean(v.badge) && v.price < v.basePrice;
         const badgeHtml = hasDiscount
@@ -1359,15 +1434,34 @@
           : '';
         const card = document.createElement('div'); card.className = 'card';
         card.innerHTML = `
-          ${v.image ? `<div class="img-wrap" onclick="openZoomById(${p.id})"><img src="${v.image}" alt="${p.name}">${badgeHtml}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap muted" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;">${badgeHtml}بدون صورة</div>`}
+          ${v.image ? `<div class="img-wrap" onclick="openZoomById('${p.id}')"><img src="${v.image}" alt="${p.name}">${badgeHtml}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap muted" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;">${badgeHtml}بدون صورة</div>`}
           <div class="card-body">
             <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
             <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
             <div class="alt-price">${getConvertedPriceText(v.price, currency)}</div>
-            <div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById(${p.id})">شراء البضاعة</button></div>
+            <div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById('${p.id}')">شراء البضاعة</button></div>
           </div>
         `;
         grid.appendChild(card);
+      });
+    }
+
+    function compressImageDataUrl(dataUrl, maxWidth = 700, quality = 0.68) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !String(dataUrl).startsWith('data:image/')) return resolve(dataUrl || '');
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return resolve(dataUrl);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
       });
     }
 
@@ -1391,26 +1485,9 @@
       });
     }
 
-    function estimateStoreDocSize(candidateProducts = products) {
-      const payload = {
-        categories,
-        products: candidateProducts,
-        paymentChannels,
-        updatedAt: Date.now()
-      };
-      const bytes = new TextEncoder().encode(JSON.stringify(payload)).length;
-      return {
-        bytes,
-        kb: (bytes / 1024).toFixed(1)
-      };
-    }
-
     async function refreshLiveDocSizeBadge() {
       const badge = document.getElementById('docSizeBadge');
       if (!badge || !isAdminUnlocked()) return;
-
-      const baseInfo = estimateStoreDocSize();
-      const baseBytes = baseInfo.bytes;
 
       const name = document.getElementById('pName')?.value.trim() || '';
       const desc = document.getElementById('pDesc')?.value.trim() || '';
@@ -1418,39 +1495,20 @@
       const currency = document.getElementById('pCurrency')?.value || 'ريال يمني';
       const colors = [...selectedAdminColors];
 
-      let draftBytes = 0;
-      if (name || desc || colors.length || draftDefaultImage) {
-        const variantsCopy = {};
-        for (const c of colors) {
-          const v = colorVariantsDraft[c] || {};
-          variantsCopy[c] = {
-            note: v.note || ''
-          };
-        }
-        const defaultImgBytes = draftDefaultImage ? await estimateImagePayloadBytes(draftDefaultImage) : 0;
-        const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, currency, colors, variantsCopy })).length;
-        draftBytes += defaultImgBytes + metaBytes;
+      const variantsCopy = {};
+      for (const c of colors) {
+        const v = colorVariantsDraft[c] || {};
+        variantsCopy[c] = { note: v.note || '', image: '' };
       }
+      const imgBytes = draftDefaultImage ? await estimateImagePayloadBytes(draftDefaultImage) : 0;
+      const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, currency, colors, variantsCopy })).length;
+      const totalBytes = imgBytes + metaBytes;
+      const kb = (totalBytes / 1024).toFixed(1);
 
-      const currentProd = editingProductId ? products.find(p => p.id === editingProductId) : null;
-      const oldProdBytes = currentProd ? new TextEncoder().encode(JSON.stringify(currentProd)).length : 0;
-      const projectedBytes = Math.max(0, baseBytes - oldProdBytes + draftBytes);
-
-      const diffBytes = projectedBytes - baseBytes;
-      const diffKb = (diffBytes / 1024).toFixed(1);
-      const diffSign = diffBytes > 0 ? '+' : '';
-
-      badge.textContent = draftBytes > 0
-        ? `الإضافة: ${diffSign}${diffKb} KB`
-        : 'الإضافة: 0 KB';
-
-      if (projectedBytes > 950 * 1024) {
-        badge.style.color = '#b91c1c';
-      } else if (projectedBytes > 750 * 1024) {
-        badge.style.color = '#b45309';
-      } else {
-        badge.style.color = '#0f766e';
-      }
+      badge.textContent = `حجم المنتج: ${kb} KB`;
+      if (totalBytes > 900 * 1024) badge.style.color = '#b91c1c';
+      else if (totalBytes > 650 * 1024) badge.style.color = '#b45309';
+      else badge.style.color = '#0f766e';
     }
 
     function startDocSizeWatcher() {
@@ -1502,7 +1560,7 @@
     function openEditModal(id) {
       if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
       syncCategorySelects();
-      const p = products.find(item => item.id === id); if (!p) return;
+      const p = products.find(item => String(item.id) === String(id)); if (!p) return;
       editingProductId = p.id; draftDefaultImage = p.image || '';
       document.getElementById('addModalTitle').textContent = 'تعديل البضاعة';
       document.getElementById('pCat').value = p.category || categories[0]?.id || 'watches'; document.getElementById('pName').value = p.name || ''; document.getElementById('pDesc').value = p.desc || '';
@@ -1534,10 +1592,7 @@
         variants = {};
       colors.forEach(c => {
         const v = colorVariantsDraft[c] || {};
-        variants[c] = {
-          note: v.note || '',
-          image: ''
-        };
+        variants[c] = { note: v.note || '', image: '' };
       });
       const fileInput = document.getElementById('pImage'),
         errEl = document.getElementById('saveError');
@@ -1547,28 +1602,12 @@
         return;
       }
 
-      const compressImageDataUrl = (dataUrl, maxWidth = 700, quality = 0.68) =>
-        new Promise((resolve) => {
-          if (!dataUrl || !String(dataUrl).startsWith('data:image/')) return resolve(dataUrl || '');
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return resolve(dataUrl);
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = () => resolve(dataUrl);
-          img.src = dataUrl;
-        });
-
       const commitSave = async (imgData) => {
         const optimizedImg = await compressImageDataUrl(imgData);
+        const existingItem = editingProductId ? products.find(item => String(item.id) === String(editingProductId)) : null;
         const record = {
           id: editingProductId || Date.now(),
+          order: existingItem?.order ?? products.length,
           category: cat,
           name,
           desc,
@@ -1584,16 +1623,15 @@
 
         const prevProducts = [...products];
         products = editingProductId
-          ? products.map(item => item.id === editingProductId ? record : item)
+          ? products.map(item => String(item.id) === String(editingProductId) ? record : item)
           : [...products, record];
+        persistProductsLocal();
 
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
-
-        const cloudOk = await syncStoreToCloud();
+        const cloudOk = await saveProductToCloud(record);
         if (!cloudOk) {
           products = prevProducts;
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
-          errEl.textContent = 'تعذر رفع التحديث إلى Firestore (قد يكون حجم المستند كبيراً أو الصلاحيات مقيّدة).';
+          persistProductsLocal();
+          errEl.textContent = 'تعذر رفع التحديث إلى Firestore (قد يكون حجم المنتج كبيراً أو الصلاحيات مقيّدة).';
           errEl.style.display = 'block';
           refreshAllViews();
           return;
@@ -1615,7 +1653,7 @@
 
     function openOrderById(id) {
       try {
-        const product = products.find(p => p.id === id); if (!product) return;
+        const product = products.find(p => String(p.id) === String(id)); if (!product) return;
         selectedProduct = product; const colors = Array.isArray(product.colors) ? product.colors : [];
         selectedCustomerColor = activeCardColorByProduct[id] || (colors.length === 1 ? colors[0] : ''); selectedShirtSize = '';
         const copyMsgEl = document.getElementById('copyMsg'); if (copyMsgEl) copyMsgEl.textContent = '';
@@ -1868,6 +1906,7 @@
 
       let cleanedCount = 0;
       const prevProducts = JSON.parse(JSON.stringify(products));
+      const updatedItems = [];
 
       products = products.map(p => {
         if (!p || !p.variants || typeof p.variants !== 'object') return p;
@@ -1880,18 +1919,22 @@
             image: ''
           };
         });
-        return { ...p, variants: nextVariants };
+        const nextProd = { ...p, variants: nextVariants };
+        updatedItems.push(nextProd);
+        return nextProd;
       });
 
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+      persistProductsLocal();
 
-      const ok = await syncStoreToCloud();
-      if (!ok) {
-        products = prevProducts;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
-        alert('تعذر رفع التنظيف إلى Firestore (تحقق من الصلاحيات أو حجم المستند).');
-        refreshAllViews();
-        return;
+      for (const item of updatedItems) {
+        const ok = await saveProductToCloud(item);
+        if (!ok) {
+          products = prevProducts;
+          persistProductsLocal();
+          alert('تعذر رفع التنظيف إلى Firestore (تحقق من الصلاحيات أو حجم المستند).');
+          refreshAllViews();
+          return;
+        }
       }
 
       refreshAllViews();
