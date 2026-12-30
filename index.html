@@ -1383,9 +1383,15 @@ function calcDiscountedPrice(rawPrice, product) {
   const pImgInput = document.getElementById('pImage');
   if (pImgInput && !pImgInput.dataset.docSizeBound) {
     pImgInput.dataset.docSizeBound = '1';
-    pImgInput.addEventListener('change', () => updateDocSizeBadge());
+    pImgInput.addEventListener('change', () => {
+      const file = pImgInput.files && pImgInput.files[0];
+      const extraBytes = file ? file.size : 0;
+      const { bytes } = estimateStoreDocSize();
+      const totalKb = ((bytes + extraBytes) / 1024).toFixed(1);
+      const badge = document.getElementById('docSizeBadge');
+      if (badge) badge.textContent = `حجم المستند: ${totalKb} KB`;
+    });
   }
-    }
 
     function openEditModal(id) {
       if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
