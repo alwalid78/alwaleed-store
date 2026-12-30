@@ -487,9 +487,12 @@
 
         <hr class="section-divider" />
 
-        <div class="admin-toolbar">
+                <div class="admin-toolbar">
           <div id="adminFilterPills" class="filter-pills"></div>
-          <button type="button" class="btn" onclick="openAddModal()">+ إضافة بضاعة</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="btn-del" title="تنظيف صور الألوان القديمة" aria-label="تنظيف صور الألوان القديمة" onclick="cleanupOldVariantImages()">🗑️</button>
+            <button type="button" class="btn" onclick="openAddModal()">+ إضافة بضاعة</button>
+          </div>
         </div>
 
         <div id="adminProductsList"></div>
@@ -1853,7 +1856,42 @@
     try {
       history.replaceState({ storeView: 'home' }, '', location.href);
     } catch (_) {}
+async function cleanupOldVariantImages() {
+  if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
+  if (!confirm('سيتم حذف صور الألوان القديمة فقط مع الإبقاء على الألوان وملاحظاتها. هل تريد المتابعة؟')) return;
 
+  let cleanedCount = 0;
+  const prevProducts = JSON.parse(JSON.stringify(products));
+
+  products = products.map(p => {
+    if (!p || !p.variants || typeof p.variants !== 'object') return p;
+    const nextVariants = {};
+    Object.entries(p.variants).forEach(([colorName, v]) => {
+      const hadImage = Boolean(v && v.image);
+      if (hadImage) cleanedCount += 1;
+      nextVariants[colorName] = {
+        note: (v && v.note) || '',
+        image: ''
+      };
+    });
+    return { ...p, variants: nextVariants };
+  });
+
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+
+  const ok = await syncStoreToCloud();
+  if (!ok) {
+    products = prevProducts;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(products)); } catch (_) {}
+    alert('تعذر رفع التنظيف إلى Firestore (تحقق من الصلاحيات أو حجم المستند).');
+    refreshAllViews();
+    return;
+  }
+
+  refreshAllViews();
+  alert(`تم التنظيف ورفع التحديث. عدد صور الألوان المفرّغة: ${cleanedCount}`);
+}
+    
     Object.assign(window, {
       handleTitleTap,
       goHome,
@@ -1891,7 +1929,8 @@
       enterStoreFromSplash,
       toggleSideDrawer,
       openContactPage,
-      openAboutPage
+      openAboutPage,
+      cleanupOldVariantImages
     });
 
     syncCategorySelects();
