@@ -1,0 +1,24 @@
+{
+  "name": "متجر الوليد الإلكتروني",
+  "short_name": "متجر الوليد",
+  "description": "متجر الوليد الإلكتروني - ساعات وملابس وأكثر.",
+  "start_url": "/alwaleed-store/",
+  "scope": "/alwaleed-store/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#4a0509",
+  "theme_color": "#7a0c12",
+  "icons": [
+    {
+      "src": "img/logo.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/logo.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
