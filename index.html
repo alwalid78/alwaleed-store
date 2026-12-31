@@ -489,10 +489,6 @@
             <option value="#ffffff">أبيض (مناسب للمخطوطات)</option>
             <option value="#f8fafc">رمادي فاتح</option>
           </select>
-          <label class="check-row">
-            <input id="catHasShirtSizesInput" type="checkbox" />
-            <span>تفعيل خيار مقاس الشميز (S/M/L/XL/XXL) في هذه الفئة</span>
-          </label>
           <div id="catPreviewRow" class="cat-preview-row" style="display:none;">
             <img id="catPreviewImg" class="cat-preview-img" alt="معاينة الفئة" />
             <span class="muted">معاينة صورة الفئة</span>
@@ -625,6 +621,11 @@
 
       <label>ينتهي الخصم في (اختياري)</label>
       <input id="pDiscountUntil" type="datetime-local" />
+
+      <label class="check-row">
+        <input id="pHasShirtSizes" type="checkbox" />
+        <span>تفعيل خيار مقاس الشميز (S/M/L/XL/XXL) لهذا المنتج</span>
+      </label>
 
       <label>الألوان المتوفرة لدينا (اختر الألوان الموجودة فقط)</label>
       <div id="adminColorsGrid" class="color-picker-grid"></div>
@@ -949,6 +950,12 @@
     }
     function getCategoryTitle(catId) { return getCategoryObj(catId).title; }
 
+    function shouldProductHaveShirtSizes(product) {
+      if (!product) return false;
+      if (typeof product.hasShirtSizes === 'boolean') return product.hasShirtSizes;
+      return Boolean(getCategoryObj(product.category).hasShirtSizes);
+    }
+
     function renderHomeCategories() {
       const homeEl = document.getElementById('homeView');
       homeEl.innerHTML = '';
@@ -997,7 +1004,6 @@
       document.getElementById('catNameInput').value = '';
       document.getElementById('catColorInput').value = '#7a0c12';
       document.getElementById('catBgInput').value = '#0a0a0a';
-      document.getElementById('catHasShirtSizesInput').checked = false;
       document.getElementById('catImageInput').value = '';
       document.getElementById('catPreviewRow').style.display = 'none';
       document.getElementById('catError').style.display = 'none';
@@ -1012,7 +1018,6 @@
       document.getElementById('catNameInput').value = cat.title || '';
       document.getElementById('catColorInput').value = cat.color || '#7a0c12';
       document.getElementById('catBgInput').value = cat.bg || '#f8fafc';
-      document.getElementById('catHasShirtSizesInput').checked = Boolean(cat.hasShirtSizes);
       document.getElementById('catImageInput').value = '';
       const row = document.getElementById('catPreviewRow');
       const img = document.getElementById('catPreviewImg');
@@ -1025,15 +1030,14 @@
       const title = document.getElementById('catNameInput').value.trim();
       const color = document.getElementById('catColorInput').value || '#7a0c12';
       const bg = document.getElementById('catBgInput').value || '#f8fafc';
-      const hasShirtSizes = document.getElementById('catHasShirtSizesInput').checked;
       const errEl = document.getElementById('catError');
       if (!title) { errEl.textContent = 'اكتب اسم الفئة أولاً.'; errEl.style.display = 'block'; return; }
 
       if (editingCategoryId) {
-        categories = categories.map(c => c.id === editingCategoryId ? { ...c, title, color, bg, hasShirtSizes, logo: draftCategoryImage } : c);
+        categories = categories.map(c => c.id === editingCategoryId ? { ...c, title, color, bg, logo: draftCategoryImage } : c);
       } else {
         const id = 'cat_' + Date.now();
-        categories = [...categories, { id, title, color, bg, hasShirtSizes, logo: draftCategoryImage, locked: false }];
+        categories = [...categories, { id, title, color, bg, hasShirtSizes: false, logo: draftCategoryImage, locked: false }];
       }
       persistCategories();
       errEl.style.display = 'none';
@@ -1071,7 +1075,7 @@
           ${cat.logo ? `<img class="admin-thumb" src="${cat.logo}" alt="${cat.title}" style="object-fit:contain;background:${cat.bg || '#fff'};">` : `<div class="admin-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">بدون صورة</div>`}
           <div class="admin-meta">
             <div class="admin-meta-title">${cat.title}</div>
-            <div class="admin-meta-sub">${count} منتجات${cat.hasShirtSizes ? ' • مقاسات الشميز' : ''}</div>
+            <div class="admin-meta-sub">${count} منتجات</div>
           </div>
           <div class="admin-item-actions">
             <button type="button" class="btn-edit" onclick="openEditCategory('${cat.id}')">تعديل</button>
@@ -1300,10 +1304,11 @@
         const pricing = calcDiscountedPrice(p.price, p);
         const discInfo = pricing.badge ? ` • ${pricing.badge} (${formatNum(pricing.final)} ${currency})` : '';
         const newTag = isProductNew(p.createdAt, 3) ? ' • جديدنا' : '';
+        const sizeTag = shouldProductHaveShirtSizes(p) ? ' • مقاسات' : '';
         const row = document.createElement('div'); row.className = 'admin-item';
         row.innerHTML = `
           ${p.image ? `<img class="admin-thumb" src="${p.image}" alt="${p.name}">` : `<div class="admin-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">بدون صورة</div>`}
-          <div class="admin-meta"><div class="admin-meta-title">${p.name}</div><div class="admin-meta-sub">${catLabel} • ${formatNum(p.price)} ${currency}${discInfo}${newTag}</div></div>
+          <div class="admin-meta"><div class="admin-meta-title">${p.name}</div><div class="admin-meta-sub">${catLabel} • ${formatNum(p.price)} ${currency}${discInfo}${newTag}${sizeTag}</div></div>
           <div class="admin-item-actions"><button type="button" class="btn-edit" onclick="openEditModal('${p.id}')">تعديل</button><button type="button" class="btn-del" onclick="deleteProductFromAdmin('${p.id}')">حذف</button></div>
         `;
         listEl.appendChild(row);
@@ -1438,8 +1443,7 @@
       if (!name) { nameErr.style.display = 'block'; ok = false; } else nameErr.style.display = 'none';
       const productColors = Array.isArray(selectedProduct?.colors) ? selectedProduct.colors : [];
       if (productColors.length > 0 && !selectedCustomerColor) { colorErr.style.display = 'block'; ok = false; } else colorErr.style.display = 'none';
-      const catObj = getCategoryObj(selectedProduct?.category);
-      if (catObj.hasShirtSizes && !selectedShirtSize) { sizeErr.style.display = 'block'; ok = false; } else sizeErr.style.display = 'none';
+      if (shouldProductHaveShirtSizes(selectedProduct) && !selectedShirtSize) { sizeErr.style.display = 'block'; ok = false; } else sizeErr.style.display = 'none';
       return ok ? name : null;
     }
 
@@ -1523,6 +1527,7 @@
       const desc = document.getElementById('pDesc')?.value.trim() || '';
       const price = document.getElementById('pPrice')?.value.trim() || '0';
       const currency = document.getElementById('pCurrency')?.value || 'ريال يمني';
+      const hasShirtSizes = Boolean(document.getElementById('pHasShirtSizes')?.checked);
       const colors = [...selectedAdminColors];
 
       const variantsCopy = {};
@@ -1531,7 +1536,7 @@
         variantsCopy[c] = { note: v.note || '', image: '' };
       }
       const imgBytes = draftDefaultImage ? await estimateImagePayloadBytes(draftDefaultImage) : 0;
-      const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, currency, colors, variantsCopy })).length;
+      const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, currency, hasShirtSizes, colors, variantsCopy })).length;
       const totalBytes = imgBytes + metaBytes;
       const kb = (totalBytes / 1024).toFixed(1);
 
@@ -1562,6 +1567,7 @@
       document.getElementById('pCat').value = currentCat || categories[0]?.id || 'watches';
       document.getElementById('pName').value = ''; document.getElementById('pDesc').value = ''; document.getElementById('pPrice').value = '';
       document.getElementById('pCurrency').value = 'ريال يمني'; document.getElementById('pDiscountType').value = 'none'; document.getElementById('pDiscountValue').value = '';
+      document.getElementById('pHasShirtSizes').checked = false;
       document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
       document.getElementById('pDiscountUntil').value = '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
@@ -1596,6 +1602,7 @@
       document.getElementById('pCat').value = p.category || categories[0]?.id || 'watches'; document.getElementById('pName').value = p.name || ''; document.getElementById('pDesc').value = p.desc || '';
       document.getElementById('pPrice').value = p.price || ''; document.getElementById('pCurrency').value = p.currency || 'ريال يمني';
       document.getElementById('pDiscountType').value = p.discountType || 'none'; document.getElementById('pDiscountValue').value = p.discountValue || '';
+      document.getElementById('pHasShirtSizes').checked = shouldProductHaveShirtSizes(p);
       document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
       selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { note: p.variants?.[c]?.note || '' }; });
       document.getElementById('pDiscountUntil').value = p.discountUntil || '';
@@ -1618,6 +1625,7 @@
       const discountUntil = document.getElementById('pDiscountUntil').value || '';
       const discountType = document.getElementById('pDiscountType').value || 'none',
         discountValue = document.getElementById('pDiscountValue').value.trim() || '';
+      const hasShirtSizes = Boolean(document.getElementById('pHasShirtSizes').checked);
       const colors = [...selectedAdminColors],
         variants = {};
       colors.forEach(c => {
@@ -1647,6 +1655,7 @@
           discountType,
           discountValue,
           discountUntil,
+          hasShirtSizes,
           colors,
           variants,
           image: optimizedImg,
@@ -1695,8 +1704,7 @@
         const copyMsgEl = document.getElementById('copyMsg'); if (copyMsgEl) copyMsgEl.textContent = '';
         ['nameError', 'colorError', 'sizeError'].forEach(elId => { const el = document.getElementById(elId); if (el) el.style.display = 'none'; });
         renderCustomerColors(product);
-        const catObj = getCategoryObj(product.category);
-        renderShirtSizes(Boolean(catObj.hasShirtSizes));
+        renderShirtSizes(shouldProductHaveShirtSizes(product));
         updateOrderSummaryText();
         if (!Array.isArray(paymentChannels) || !paymentChannels.length) paymentChannels = [...DEFAULT_CHANNELS];
         selectedChannelId = paymentChannels[0].id; renderChannels(); renderChannelDetails();
