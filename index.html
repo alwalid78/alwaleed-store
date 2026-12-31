@@ -195,6 +195,10 @@
       background: #dc2626; color: #fff;
       font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
     }
+    .bundle-badge-new {
+      background: #b45309; color: #fff;
+      font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+    }
     .discount-timer-badge {
       background: rgba(17, 24, 39, 0.85); color: #fde047;
       font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px;
@@ -206,6 +210,16 @@
     .price { font-weight: 800; color: var(--primary); font-size: 15px; }
     .old-price { font-size: 12.5px; color: #9ca3af; text-decoration: line-through; font-weight: 700; }
     .alt-price { font-size: 12px; color: #374151; font-weight: 700; margin-bottom: 8px; }
+    .bundle-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
     .desc { font-size: 12.5px; color: #4b5563; margin: 6px 0 4px; white-space: pre-line; line-height: 1.5; }
     .stock-note { font-size: 11.5px; color: #0f766e; font-weight: 700; margin-bottom: 4px; }
     .card-actions { margin-top: auto; padding-top: 6px; }
@@ -619,7 +633,10 @@
         </div>
       </div>
 
-      <label>ينتهي الخصم في (اختياري)</label>
+      <label>سعر الحبتين (اختياري - يرتبط بمدة الخصم)</label>
+      <input id="pBundlePrice" type="number" min="0" step="any" placeholder="مثال: 9000" />
+
+      <label>ينتهي الخصم / العرض في (اختياري)</label>
       <input id="pDiscountUntil" type="datetime-local" />
 
       <label class="check-row">
@@ -1094,18 +1111,29 @@
     }
     function getColorHex(name) { return AVAILABLE_COLORS.find(c => c.name === name)?.hex || '#94a3b8'; }
 
+    function isOfferPeriodActive(product) {
+      if (!product?.discountUntil) return true;
+      const endTs = Date.parse(product.discountUntil);
+      return Number.isNaN(endTs) ? true : Date.now() < endTs;
+    }
+
+    function isBundleOfferActive(product) {
+      if (!product) return false;
+      const bundleVal = Number(product.bundlePrice) || 0;
+      if (bundleVal <= 0) return false;
+      return isOfferPeriodActive(product);
+    }
+
     function isDiscountActive(product) {
       if (!product) return false;
       const type = product.discountType || 'none';
       const val = Number(product.discountValue) || 0;
       if (type === 'none' || val <= 0) return false;
-      if (!product.discountUntil) return true;
-      const endTs = Date.parse(product.discountUntil);
-      return Number.isNaN(endTs) ? true : Date.now() < endTs;
+      return isOfferPeriodActive(product);
     }
 
     function getDiscountRemainingText(product) {
-      if (!product?.discountUntil || !isDiscountActive(product)) return '';
+      if (!product?.discountUntil || (!isDiscountActive(product) && !isBundleOfferActive(product))) return '';
       const diffMs = Date.parse(product.discountUntil) - Date.now();
       if (diffMs <= 0) return '';
       const totalHours = Math.ceil(diffMs / (1000 * 60 * 60));
@@ -1118,12 +1146,12 @@
 
     function calcDiscountedPrice(rawPrice, product) {
       const base = Math.max(0, Number(rawPrice) || 0);
+      const remaining = getDiscountRemainingText(product);
       if (!isDiscountActive(product)) {
         return { base, final: base, badge: '', remaining: '' };
       }
       const type = product.discountType;
       const val = Math.max(0, Number(product.discountValue) || 0);
-      const remaining = getDiscountRemainingText(product);
 
       if (type === 'percent') {
         const final = Math.round(Math.max(0, base - (base * Math.min(100, val)) / 100) * 100) / 100;
@@ -1145,12 +1173,16 @@
         note = v.note || '';
       }
       const pricing = calcDiscountedPrice(rawPrice, product);
+      const bundleActive = isBundleOfferActive(product);
+      const bundlePrice = bundleActive ? Number(product.bundlePrice) : 0;
       return {
         image,
         price: pricing.final,
         basePrice: pricing.base,
         badge: pricing.badge,
-        remaining: pricing.remaining,
+        bundleActive,
+        bundlePrice,
+        remaining: pricing.remaining || (bundleActive ? getDiscountRemainingText(product) : ''),
         stock,
         note
       };
@@ -1239,8 +1271,10 @@
     function updateOrderSummaryText() {
       if (!selectedProduct) return;
       const currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
-      const v = getEffectiveVariant(selectedProduct, selectedCustomerColor), discText = v.badge ? ` (${v.badge})` : '';
-      document.getElementById('orderSummary').textContent = `القسم: ${catLabel} | البضاعة: ${selectedProduct.name} | السعر: ${formatNum(v.price)} ${currency}${discText}`;
+      const v = getEffectiveVariant(selectedProduct, selectedCustomerColor);
+      const offerTag = v.badge ? ` (${v.badge})` : (v.bundleActive ? ' (عرض خاص - سعر الحبتين)' : '');
+      const bundlePart = v.bundleActive ? ` | الحبتين: ${formatNum(v.bundlePrice)} ${currency}` : '';
+      document.getElementById('orderSummary').textContent = `القسم: ${catLabel} | البضاعة: ${selectedProduct.name} | السعر: ${formatNum(v.price)} ${currency}${bundlePart}${offerTag}`;
       document.getElementById('orderAltPrice').textContent = getConvertedPriceText(v.price, currency);
     }
 
@@ -1302,7 +1336,11 @@
       list.forEach(p => {
         const catLabel = getCategoryTitle(p.category), currency = p.currency || 'ريال يمني';
         const pricing = calcDiscountedPrice(p.price, p);
-        const discInfo = pricing.badge ? ` • ${pricing.badge} (${formatNum(pricing.final)} ${currency})` : '';
+        const bundleActive = isBundleOfferActive(p);
+        const discParts = [];
+        if (pricing.badge) discParts.push(`${pricing.badge} (${formatNum(pricing.final)} ${currency})`);
+        if (bundleActive) discParts.push(`عرض خاص: حبتين ${formatNum(p.bundlePrice)} ${currency}`);
+        const discInfo = discParts.length ? ` • ${discParts.join(' • ')}` : '';
         const newTag = isProductNew(p.createdAt, 3) ? ' • جديدنا' : '';
         const sizeTag = shouldProductHaveShirtSizes(p) ? ' • مقاسات' : '';
         const row = document.createElement('div'); row.className = 'admin-item';
@@ -1462,6 +1500,14 @@
                <span class="discount-badge-new">${v.badge}</span>
                ${v.remaining ? `<span class="discount-timer-badge">${v.remaining}</span>` : ''}
              </div>`
+          : (v.bundleActive
+            ? `<div class="discount-wrap">
+                 <span class="bundle-badge-new">عرض خاص</span>
+                 ${v.remaining ? `<span class="discount-timer-badge">${v.remaining}</span>` : ''}
+               </div>`
+            : '');
+        const bundleHtml = v.bundleActive
+          ? `<div class="bundle-box">سعر الحبتين: ${formatNum(v.bundlePrice)} ${currency} (${getConvertedPriceText(v.bundlePrice, currency)})</div>`
           : '';
         const newBadgeHtml = isProductNew(p.createdAt, 3)
           ? '<span class="badge-new">جديدنا</span>'
@@ -1473,6 +1519,7 @@
             <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
             <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
             <div class="alt-price">${getConvertedPriceText(v.price, currency)}</div>
+            ${bundleHtml}
             <div class="card-actions"><button class="btn" style="width:100%;" onclick="openOrderById('${p.id}')">شراء البضاعة</button></div>
           </div>
         `;
@@ -1526,6 +1573,7 @@
       const name = document.getElementById('pName')?.value.trim() || '';
       const desc = document.getElementById('pDesc')?.value.trim() || '';
       const price = document.getElementById('pPrice')?.value.trim() || '0';
+      const bundlePrice = document.getElementById('pBundlePrice')?.value.trim() || '';
       const currency = document.getElementById('pCurrency')?.value || 'ريال يمني';
       const hasShirtSizes = Boolean(document.getElementById('pHasShirtSizes')?.checked);
       const colors = [...selectedAdminColors];
@@ -1536,7 +1584,7 @@
         variantsCopy[c] = { note: v.note || '', image: '' };
       }
       const imgBytes = draftDefaultImage ? await estimateImagePayloadBytes(draftDefaultImage) : 0;
-      const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, currency, hasShirtSizes, colors, variantsCopy })).length;
+      const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, bundlePrice, currency, hasShirtSizes, colors, variantsCopy })).length;
       const totalBytes = imgBytes + metaBytes;
       const kb = (totalBytes / 1024).toFixed(1);
 
@@ -1567,6 +1615,7 @@
       document.getElementById('pCat').value = currentCat || categories[0]?.id || 'watches';
       document.getElementById('pName').value = ''; document.getElementById('pDesc').value = ''; document.getElementById('pPrice').value = '';
       document.getElementById('pCurrency').value = 'ريال يمني'; document.getElementById('pDiscountType').value = 'none'; document.getElementById('pDiscountValue').value = '';
+      document.getElementById('pBundlePrice').value = '';
       document.getElementById('pHasShirtSizes').checked = false;
       document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
       document.getElementById('pDiscountUntil').value = '';
@@ -1602,6 +1651,7 @@
       document.getElementById('pCat').value = p.category || categories[0]?.id || 'watches'; document.getElementById('pName').value = p.name || ''; document.getElementById('pDesc').value = p.desc || '';
       document.getElementById('pPrice').value = p.price || ''; document.getElementById('pCurrency').value = p.currency || 'ريال يمني';
       document.getElementById('pDiscountType').value = p.discountType || 'none'; document.getElementById('pDiscountValue').value = p.discountValue || '';
+      document.getElementById('pBundlePrice').value = p.bundlePrice || '';
       document.getElementById('pHasShirtSizes').checked = shouldProductHaveShirtSizes(p);
       document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
       selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { note: p.variants?.[c]?.note || '' }; });
@@ -1625,6 +1675,7 @@
       const discountUntil = document.getElementById('pDiscountUntil').value || '';
       const discountType = document.getElementById('pDiscountType').value || 'none',
         discountValue = document.getElementById('pDiscountValue').value.trim() || '';
+      const bundlePrice = document.getElementById('pBundlePrice').value.trim() || '';
       const hasShirtSizes = Boolean(document.getElementById('pHasShirtSizes').checked);
       const colors = [...selectedAdminColors],
         variants = {};
@@ -1654,6 +1705,7 @@
           currency,
           discountType,
           discountValue,
+          bundlePrice,
           discountUntil,
           hasShirtSizes,
           colors,
@@ -1756,6 +1808,7 @@
         v.note ? `تفاصيل اللون: ${v.note}` : '',
         selectedProduct.desc ? `الوصف: ${selectedProduct.desc}` : '',
         `السعر: ${formatNum(v.price)} ${currency} (${altPrice})`,
+        v.bundleActive ? `عرض خاص - سعر الحبتين: ${formatNum(v.bundlePrice)} ${currency}` : '',
         `طريقة الدفع: (${ch.type}) ${ch.name}`,
         `الحالة: ${statusText}`,
         `العنوان: ${cleanNote}`,
@@ -1988,7 +2041,6 @@
     function isProductNew(createdAt, days = 3) {
       if (!createdAt) return false;
 
-      // يدعم Timestamp الخاص بـ Firestore أو Date أو نص تاريخ أو رقم ميلي ثانية
       const createdDate = typeof createdAt.toDate === 'function'
         ? createdAt.toDate()
         : (typeof createdAt === 'object' && typeof createdAt.seconds === 'number'
