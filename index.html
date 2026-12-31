@@ -95,6 +95,31 @@
     }
     .side-drawer.open { transform: translateX(0); }
 
+    .product-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .badge-new {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      background-color: #16a34a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35);
+      pointer-events: none;
+    }
+
     header {
       background: linear-gradient(90deg, var(--primary-dark), var(--primary));
       color: #fff; padding: 14px 16px;
@@ -667,7 +692,8 @@
       getDocs,
       setDoc,
       deleteDoc,
-      onSnapshot
+      onSnapshot,
+      serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1273,10 +1299,11 @@
         const catLabel = getCategoryTitle(p.category), currency = p.currency || 'ريال يمني';
         const pricing = calcDiscountedPrice(p.price, p);
         const discInfo = pricing.badge ? ` • ${pricing.badge} (${formatNum(pricing.final)} ${currency})` : '';
+        const newTag = isProductNew(p.createdAt, 3) ? ' • جديدنا' : '';
         const row = document.createElement('div'); row.className = 'admin-item';
         row.innerHTML = `
           ${p.image ? `<img class="admin-thumb" src="${p.image}" alt="${p.name}">` : `<div class="admin-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">بدون صورة</div>`}
-          <div class="admin-meta"><div class="admin-meta-title">${p.name}</div><div class="admin-meta-sub">${catLabel} • ${formatNum(p.price)} ${currency}${discInfo}</div></div>
+          <div class="admin-meta"><div class="admin-meta-title">${p.name}</div><div class="admin-meta-sub">${catLabel} • ${formatNum(p.price)} ${currency}${discInfo}${newTag}</div></div>
           <div class="admin-item-actions"><button type="button" class="btn-edit" onclick="openEditModal('${p.id}')">تعديل</button><button type="button" class="btn-del" onclick="deleteProductFromAdmin('${p.id}')">حذف</button></div>
         `;
         listEl.appendChild(row);
@@ -1432,9 +1459,12 @@
                ${v.remaining ? `<span class="discount-timer-badge">${v.remaining}</span>` : ''}
              </div>`
           : '';
+        const newBadgeHtml = isProductNew(p.createdAt, 3)
+          ? '<span class="badge-new">جديدنا</span>'
+          : '';
         const card = document.createElement('div'); card.className = 'card';
         card.innerHTML = `
-          ${v.image ? `<div class="img-wrap" onclick="openZoomById('${p.id}')"><img src="${v.image}" alt="${p.name}">${badgeHtml}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap muted" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;">${badgeHtml}بدون صورة</div>`}
+          ${v.image ? `<div class="img-wrap" onclick="openZoomById('${p.id}')"><img src="${v.image}" alt="${p.name}">${newBadgeHtml}${badgeHtml}<span class="zoom-badge">فحص 🔍</span></div>` : `<div class="img-wrap muted" style="height:175px;display:flex;align-items:center;justify-content:center;cursor:default;">${newBadgeHtml}${badgeHtml}بدون صورة</div>`}
           <div class="card-body">
             <div class="title">${p.name}</div>${swatchesHtml}${stockText ? `<div class="stock-note">${stockText}</div>` : ''}${p.desc ? `<div class="desc">${p.desc}</div>` : ''}
             <div class="price-row"><span class="price">${formatNum(v.price)} ${currency}</span>${hasDiscount ? `<span class="old-price">${formatNum(v.basePrice)} ${currency}</span>` : ''}</div>
@@ -1605,6 +1635,7 @@
       const commitSave = async (imgData) => {
         const optimizedImg = await compressImageDataUrl(imgData);
         const existingItem = editingProductId ? products.find(item => String(item.id) === String(editingProductId)) : null;
+        const createdAtValue = existingItem?.createdAt || serverTimestamp();
         const record = {
           id: editingProductId || Date.now(),
           order: existingItem?.order ?? products.length,
@@ -1618,13 +1649,18 @@
           discountUntil,
           colors,
           variants,
-          image: optimizedImg
+          image: optimizedImg,
+          createdAt: createdAtValue
         };
 
         const prevProducts = [...products];
+        const localRecord = {
+          ...record,
+          createdAt: existingItem?.createdAt || Date.now()
+        };
         products = editingProductId
-          ? products.map(item => String(item.id) === String(editingProductId) ? record : item)
-          : [...products, record];
+          ? products.map(item => String(item.id) === String(editingProductId) ? localRecord : item)
+          : [...products, localRecord];
         persistProductsLocal();
 
         const cloudOk = await saveProductToCloud(record);
@@ -1939,6 +1975,24 @@
 
       refreshAllViews();
       alert(`تم التنظيف ورفع التحديث. عدد صور الألوان المفرّغة: ${cleanedCount}`);
+    }
+
+    function isProductNew(createdAt, days = 3) {
+      if (!createdAt) return false;
+
+      // يدعم Timestamp الخاص بـ Firestore أو Date أو نص تاريخ أو رقم ميلي ثانية
+      const createdDate = typeof createdAt.toDate === 'function'
+        ? createdAt.toDate()
+        : (typeof createdAt === 'object' && typeof createdAt.seconds === 'number'
+          ? new Date(createdAt.seconds * 1000)
+          : new Date(createdAt));
+
+      if (isNaN(createdDate.getTime())) return false;
+
+      const diffMs = Date.now() - createdDate.getTime();
+      const maxAgeMs = days * 24 * 60 * 60 * 1000;
+
+      return diffMs >= 0 && diffMs <= maxAgeMs;
     }
 
     Object.assign(window, {
