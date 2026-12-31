@@ -237,6 +237,24 @@
       padding: 16px;
       box-shadow: 0 10px 26px rgba(74, 5, 9, 0.09);
     }
+    .rating-top-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 560px) { .rating-top-grid { grid-template-columns: 1fr; } }
+    .rating-kpi-card {
+      background: linear-gradient(155deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 20px rgba(74, 5, 9, 0.18);
+    }
+    .rating-kpi-label { font-size: 12px; opacity: 0.9; font-weight: 700; }
+    .rating-kpi-value { font-size: 24px; font-weight: 900; color: var(--gold); margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .rating-kpi-sub { font-size: 11.5px; opacity: 0.88; }
+
     .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .stat-card {
       background: #faf2f2; border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center;
@@ -368,6 +386,65 @@
     .error-msg { color: #b91c1c; font-size: 12px; margin-top: 4px; display: none; }
     #adminPageBtn { display: none !important; }
 
+    /* نافذة التقييم الإجبارية */
+    #ratingGateModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 4, 6, 0.86);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 2500;
+    }
+    #ratingGateModal.open { display: flex; }
+    .rating-card {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(165deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .rating-card h3 { margin: 0 0 8px; font-size: 21px; }
+    .rating-card p { margin: 0 0 18px; font-size: 13.5px; line-height: 1.7; color: rgba(255, 255, 255, 0.92); }
+    .stars-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 12px 0 18px;
+      direction: ltr;
+    }
+    .star-btn {
+      border: 0;
+      background: transparent;
+      font-size: 38px;
+      line-height: 1;
+      cursor: pointer;
+      color: #ffffff;
+      opacity: 0.72;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+      transition: transform 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+      padding: 2px;
+    }
+    .star-btn.lit {
+      color: #fbbf24;
+      opacity: 1;
+      text-shadow: 0 0 16px rgba(251, 191, 36, 0.85);
+      transform: scale(1.08);
+    }
+    .thanks-stars {
+      font-size: 30px;
+      color: #fbbf24;
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+      text-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
+    }
+
     #welcomeGate {
       position: fixed;
       inset: 0;
@@ -442,6 +519,30 @@
     <div id="pct">0%</div>
   </div>
 
+  <!-- نافذة التقييم الإجبارية (تظهر مرة واحدة فقط عند الخروج من فئة) -->
+  <div id="ratingGateModal" role="dialog" aria-modal="true" aria-labelledby="ratingTitle">
+    <div class="rating-card" id="ratingStepForm">
+      <h3 id="ratingTitle">قيّم تجربتك معنا</h3>
+      <p id="ratingSubtitle">يسعدنا رأيك في متجر الوليد الإلكتروني بعد تصفحك للقسم. اختر تقييمك من 1 إلى 5 نجوم للمتابعة؛ لن تظهر لك هذه الرسالة مرة أخرى بعد التقييم.</p>
+      <div class="stars-row" id="ratingStarsRow">
+        <button type="button" class="star-btn" data-star="1" aria-label="1 نجمة">★</button>
+        <button type="button" class="star-btn" data-star="2" aria-label="2 نجمة">★</button>
+        <button type="button" class="star-btn" data-star="3" aria-label="3 نجوم">★</button>
+        <button type="button" class="star-btn" data-star="4" aria-label="4 نجوم">★</button>
+        <button type="button" class="star-btn" data-star="5" aria-label="5 نجوم">★</button>
+      </div>
+      <div id="ratingError" class="error-msg" style="color:#fde047; margin-bottom:10px;">يرجى اختيار عدد النجوم أولاً.</div>
+      <button type="button" class="btn" style="width:100%; padding:12px; font-size:15px;" onclick="submitStoreRating()">إرسال التقييم</button>
+    </div>
+
+    <div class="rating-card" id="ratingStepThanks" style="display:none;">
+      <div class="thanks-stars" id="thanksStarsDisplay">★★★★★</div>
+      <h3>شكراً لدعمك وعرفانك</h3>
+      <p>شكر وامتنان عميق لك على دعمك لنا بتقييمك؛ رأيك يساعدنا على تطوير متجر الوليد الإلكتروني وتقديم الأفضل دائماً.</p>
+      <button type="button" class="btn" style="width:100%; padding:12px; font-size:15px;" onclick="finishRatingAndGoHome()">متابعة التصفح</button>
+    </div>
+  </div>
+
   <!-- أيقونة القائمة الجانبية الدائرية تحت الهيدر -->
   <button type="button" onclick="toggleSideDrawer()" aria-label="القائمة" style="position:fixed; top:76px; left:14px; z-index:1001; width:46px; height:46px; border:2px solid rgba(255,255,255,0.85); border-radius:50%; background:linear-gradient(160deg, #4a0509, #7a0c12); color:#fff; font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(74,5,9,0.28);">
     ☰
@@ -457,7 +558,7 @@
       <button type="button" onclick="toggleSideDrawer(false)" style="border:none; background:none; color:#fff; font-size:22px; cursor:pointer;">✕</button>
     </div>
     <div style="padding:16px;">
-      <button type="button" onclick="goHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">الرئيسية</button>
+      <button type="button" onclick="requestGoHome(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">الرئيسية</button>
       <button type="button" onclick="shareStoreLink(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">مشاركة رابط المتجر</button>
       <button type="button" onclick="openContactPage(); toggleSideDrawer(false)" style="display:block; width:100%; text-align:right; padding:12px; margin-bottom:8px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">تواصل معنا</button>
       <button type="button" onclick="openAboutPage()" class="btn btn-bank" style="width:100%; margin-top:8px;">حول المتجر</button>
@@ -470,7 +571,7 @@
       <h2 id="headerTitle" onclick="handleTitleTap()">متجر الوليد الإلكتروني</h2>
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-      <button class="btn btn-outline" id="backBtn" style="display:none;" onclick="goHome()">الرئيسية</button>
+      <button class="btn btn-outline" id="backBtn" style="display:none;" onclick="requestGoHome()">الرئيسية</button>
       <button class="btn" id="adminPageBtn" onclick="openAdminPage()">🔒 الإدارة</button>
       <button class="btn btn-outline" id="lockBtn" style="display:none;" onclick="lockAdmin()">خروج</button>
     </div>
@@ -486,6 +587,20 @@
 
     <div id="adminView" style="display:none;">
       <div class="admin-panel">
+        <!-- بطاقتا النسبة الكلية للتقييم وتايمر أصحاب الـ 5 نجوم في أعلى الإدارة -->
+        <div class="rating-top-grid">
+          <div class="rating-kpi-card">
+            <div class="rating-kpi-label">النسبة الكلية للتقييم</div>
+            <div class="rating-kpi-value" id="adminRatingPct">0%</div>
+            <div class="rating-kpi-sub" id="adminRatingMeta">0 تقييم • 0.0 / 5</div>
+          </div>
+          <div class="rating-kpi-card">
+            <div class="rating-kpi-label">تايمر أصحاب الـ 5 نجوم ★★★★★</div>
+            <div class="rating-kpi-value" id="adminFiveStarTimer">--:--:--</div>
+            <div class="rating-kpi-sub" id="adminFiveStarMeta">لا يوجد تقييم 5 نجوم بعد</div>
+          </div>
+        </div>
+
         <div id="adminStatsRow" class="stats-row"></div>
 
         <h3 style="margin:0 0 8px; font-size:16px;">إدارة الفئات والأقسام</h3>
@@ -720,7 +835,6 @@
       getFirestore,
       doc,
       collection,
-      getDoc,
       getDocs,
       setDoc,
       deleteDoc,
@@ -744,6 +858,7 @@
 
     const STORE_DOC_REF = doc(db, 'store_config', 'alwaleed_main');
     const PRODUCTS_COL_REF = collection(db, 'products');
+    const RATINGS_COL_REF = collection(db, 'store_ratings');
     const productDocRef = (id) => doc(db, 'products', String(id));
 
     const DEFAULT_CATEGORIES = [
@@ -802,6 +917,8 @@
     const CATEGORIES_KEY = 'alwaleed_store_categories_v1';
     const STORAGE_KEY = 'alwaleed_store_products_v1';
     const CHANNELS_KEY = 'alwaleed_store_channels_v1';
+    const RATINGS_KEY = 'alwaleed_store_ratings_v1';
+    const RATED_FLAG_KEY = 'alwaleed_store_rated_v1';
     const ADMIN_KEY = 'alwaleed_admin_unlocked_v1';
 
     let categories = [...DEFAULT_CATEGORIES];
@@ -828,6 +945,15 @@
       }
     } catch (_) {}
 
+    let storeRatings = [];
+    try {
+      const savedR = localStorage.getItem(RATINGS_KEY);
+      if (savedR) {
+        const parsedR = JSON.parse(savedR);
+        if (Array.isArray(parsedR)) storeRatings = parsedR;
+      }
+    } catch (_) {}
+
     let currentView = 'home', currentCat = null, adminFilter = 'all';
     let editingCategoryId = null, draftCategoryImage = '';
     let editingProductId = null, draftDefaultImage = '';
@@ -840,6 +966,177 @@
     let pct = 0;
     let loaderTimer = null;
     let docSizeTimer = null;
+    let ratingTimerInterval = null;
+    let selectedRatingStars = 0;
+    let pendingCategoryExit = false;
+
+    function hasUserRatedStore() {
+      try { return localStorage.getItem(RATED_FLAG_KEY) === '1'; } catch (_) { return false; }
+    }
+
+    function markUserRatedStore() {
+      try { localStorage.setItem(RATED_FLAG_KEY, '1'); } catch (_) {}
+    }
+
+    function persistRatingsLocal() {
+      try { localStorage.setItem(RATINGS_KEY, JSON.stringify(storeRatings)); } catch (_) {}
+    }
+
+    function renderStarButtons(hoverVal = 0) {
+      const activeVal = hoverVal || selectedRatingStars;
+      document.querySelectorAll('#ratingStarsRow .star-btn').forEach((btn) => {
+        const n = Number(btn.dataset.star || 0);
+        btn.classList.toggle('lit', n <= activeVal);
+      });
+    }
+
+    function bindRatingStars() {
+      document.querySelectorAll('#ratingStarsRow .star-btn').forEach((btn) => {
+        const n = Number(btn.dataset.star || 0);
+        btn.addEventListener('mouseenter', () => renderStarButtons(n));
+        btn.addEventListener('mouseleave', () => renderStarButtons(0));
+        btn.addEventListener('click', () => {
+          selectedRatingStars = n;
+          document.getElementById('ratingError').style.display = 'none';
+          renderStarButtons(0);
+        });
+      });
+    }
+    bindRatingStars();
+
+    function openRatingGateModal() {
+      pendingCategoryExit = true;
+      selectedRatingStars = 0;
+      renderStarButtons(0);
+      document.getElementById('ratingError').style.display = 'none';
+      document.getElementById('ratingStepForm').style.display = 'block';
+      document.getElementById('ratingStepThanks').style.display = 'none';
+      const catTitle = currentCat ? getCategoryTitle(currentCat) : 'القسم';
+      document.getElementById('ratingSubtitle').textContent =
+        `يسعدنا رأيك في متجر الوليد الإلكتروني بعد تصفحك (${catTitle}). اختر تقييمك من 1 إلى 5 نجوم للمتابعة؛ لن تظهر لك هذه الرسالة مرة أخرى بعد التقييم.`;
+      document.getElementById('ratingGateModal').classList.add('open');
+    }
+
+    async function submitStoreRating() {
+      if (!selectedRatingStars || selectedRatingStars < 1 || selectedRatingStars > 5) {
+        document.getElementById('ratingError').style.display = 'block';
+        return;
+      }
+      const nowMs = Date.now();
+      const record = {
+        id: 'r_' + nowMs + '_' + Math.random().toString(36).slice(2, 7),
+        stars: selectedRatingStars,
+        category: currentCat || '',
+        createdAtMs: nowMs
+      };
+      storeRatings = [...storeRatings, record];
+      persistRatingsLocal();
+      markUserRatedStore();
+      renderAdminRatingWidgets();
+
+      try {
+        await setDoc(doc(RATINGS_COL_REF, record.id), {
+          ...record,
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.error('Rating sync error:', err);
+      }
+
+      document.getElementById('thanksStarsDisplay').textContent = '★'.repeat(selectedRatingStars);
+      document.getElementById('ratingStepForm').style.display = 'none';
+      document.getElementById('ratingStepThanks').style.display = 'block';
+    }
+
+    function finishRatingAndGoHome() {
+      document.getElementById('ratingGateModal').classList.remove('open');
+      pendingCategoryExit = false;
+      goHome();
+    }
+
+    function requestGoHome() {
+      if (currentView === 'category' && currentCat && !hasUserRatedStore()) {
+        openRatingGateModal();
+        return;
+      }
+      goHome();
+    }
+
+    function formatElapsedHMS(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function renderAdminRatingWidgets() {
+      const pctEl = document.getElementById('adminRatingPct');
+      const metaEl = document.getElementById('adminRatingMeta');
+      const timerEl = document.getElementById('adminFiveStarTimer');
+      const fiveMetaEl = document.getElementById('adminFiveStarMeta');
+      if (!pctEl || !metaEl || !timerEl || !fiveMetaEl) return;
+
+      const valid = storeRatings.filter(r => Number(r.stars) >= 1 && Number(r.stars) <= 5);
+      if (!valid.length) {
+        pctEl.textContent = '0%';
+        metaEl.textContent = '0 تقييم • 0.0 / 5';
+      } else {
+        const sum = valid.reduce((acc, r) => acc + Number(r.stars), 0);
+        const avg = sum / valid.length;
+        const percent = Math.round((avg / 5) * 100);
+        pctEl.textContent = `${percent}%`;
+        metaEl.textContent = `${valid.length} تقييم • ${avg.toFixed(1)} / 5`;
+      }
+
+      const fiveStars = valid
+        .filter(r => Number(r.stars) === 5)
+        .map(r => {
+          if (typeof r.createdAtMs === 'number') return r.createdAtMs;
+          if (r.createdAt && typeof r.createdAt.toMillis === 'function') return r.createdAt.toMillis();
+          if (r.createdAt && typeof r.createdAt.seconds === 'number') return r.createdAt.seconds * 1000;
+          return 0;
+        })
+        .filter(ts => ts > 0)
+        .sort((a, b) => b - a);
+
+      if (!fiveStars.length) {
+        timerEl.textContent = '--:--:--';
+        fiveMetaEl.textContent = 'لا يوجد تقييم 5 نجوم بعد';
+      } else {
+        const elapsed = Date.now() - fiveStars[0];
+        timerEl.textContent = formatElapsedHMS(elapsed);
+        fiveMetaEl.textContent = `منذ آخر 5 نجوم (${fiveStars.length} تقييم كامل)`;
+      }
+    }
+
+    function startRatingTimerWatcher() {
+      stopRatingTimerWatcher();
+      renderAdminRatingWidgets();
+      ratingTimerInterval = setInterval(renderAdminRatingWidgets, 1000);
+    }
+
+    function stopRatingTimerWatcher() {
+      if (ratingTimerInterval) {
+        clearInterval(ratingTimerInterval);
+        ratingTimerInterval = null;
+      }
+    }
+
+    onSnapshot(RATINGS_COL_REF, (snapshot) => {
+      const list = [];
+      snapshot.forEach((d) => {
+        const data = d.data() || {};
+        list.push({ ...data, id: data.id || d.id });
+      });
+      if (list.length) {
+        storeRatings = list;
+        persistRatingsLocal();
+      }
+      renderAdminRatingWidgets();
+    }, (err) => {
+      console.error('Firestore ratings listener error:', err);
+    });
 
     function refreshAllViews() {
       syncCategorySelects();
@@ -1310,7 +1607,7 @@
       if (pin !== null) alert('رمز الإدارة غير صحيح.');
       return false;
     }
-    function lockAdmin() { sessionStorage.removeItem(ADMIN_KEY); syncAdminHeader(); goHome(); }
+    function lockAdmin() { stopRatingTimerWatcher(); sessionStorage.removeItem(ADMIN_KEY); syncAdminHeader(); goHome(); }
     function handleTitleTap() {
       if (isAdminUnlocked()) { openAdminPage(); return; }
       titleTaps += 1; clearTimeout(tapTimer); tapTimer = setTimeout(() => { titleTaps = 0; }, 900);
@@ -1327,6 +1624,8 @@
       document.getElementById('aboutView').style.display = viewName === 'about' ? 'block' : 'none';
       document.getElementById('backBtn').style.display = viewName === 'home' ? 'none' : 'inline-block';
       document.getElementById('headerTitle').textContent = titleText;
+      if (viewName === 'admin') startRatingTimerWatcher();
+      else stopRatingTimerWatcher();
     }
     function goHome() { currentCat = null; showView('home', 'متجر الوليد الإلكتروني'); renderHomeCategories(); }
     function openCategory(cat) { currentCat = cat; showView('category', getCategoryTitle(cat)); renderProducts(); }
@@ -1340,6 +1639,7 @@
     }
 
     function renderAdminPage() {
+      renderAdminRatingWidgets();
       const statsWrap = document.getElementById('adminStatsRow');
       statsWrap.innerHTML = `<div class="stat-card"><div class="stat-num">${products.length}</div><div class="muted">إجمالي البضاعة</div></div>` +
         categories.map(c => `<div class="stat-card"><div class="stat-num">${products.filter(p => p.category === c.id).length}</div><div class="muted">${c.title}</div></div>`).join('');
@@ -1937,6 +2237,9 @@
     let isHandlingPopState = false;
 
     function closeTopOverlay() {
+      if (document.getElementById('ratingGateModal')?.classList.contains('open')) {
+        return true;
+      }
       if (document.getElementById('zoomModal')?.classList.contains('open')) {
         closeZoomModal();
         return true;
@@ -2017,6 +2320,11 @@
       try {
         if (closeTopOverlay()) return;
         if (currentView !== 'home') {
+          if (currentView === 'category' && currentCat && !hasUserRatedStore()) {
+            pushStoreState({ storeView: 'category', cat: currentCat });
+            openRatingGateModal();
+            return;
+          }
           goHome();
         }
       } finally {
@@ -2089,6 +2397,9 @@
     Object.assign(window, {
       handleTitleTap,
       goHome,
+      requestGoHome,
+      submitStoreRating,
+      finishRatingAndGoHome,
       openAdminPage,
       lockAdmin,
       handleCategoryImageFile,
