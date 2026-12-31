@@ -587,17 +587,17 @@
 
     <div id="adminView" style="display:none;">
       <div class="admin-panel">
-        <!-- بطاقتا النسبة الكلية للتقييم وتايمر أصحاب الـ 5 نجوم في أعلى الإدارة -->
+        <!-- بطاقتا النسبة الكلية للتقييم وعدد الأشخاص الذين دخلوا التطبيق جنباً إلى جنب -->
         <div class="rating-top-grid">
           <div class="rating-kpi-card">
             <div class="rating-kpi-label">النسبة الكلية للتقييم</div>
             <div class="rating-kpi-value" id="adminRatingPct">0%</div>
             <div class="rating-kpi-sub" id="adminRatingMeta">0 تقييم • 0.0 / 5</div>
           </div>
-          <div class="rating-kpi-card">
-            <div class="rating-kpi-label">تايمر أصحاب الـ 5 نجوم ★★★★★</div>
-            <div class="rating-kpi-value" id="adminFiveStarTimer">--:--:--</div>
-            <div class="rating-kpi-sub" id="adminFiveStarMeta">لا يوجد تقييم 5 نجوم بعد</div>
+          <div class="rating-kpi-card" id="visitorsKpiCard">
+            <div class="rating-kpi-label">عدد الأشخاص الذين دخلوا التطبيق</div>
+            <div class="rating-kpi-value" id="adminUniqueVisitors">0</div>
+            <div class="rating-kpi-sub" id="adminTotalVisitsMeta">0 إجمالي مرات الدخول</div>
           </div>
         </div>
 
@@ -859,6 +859,7 @@
     const STORE_DOC_REF = doc(db, 'store_config', 'alwaleed_main');
     const PRODUCTS_COL_REF = collection(db, 'products');
     const RATINGS_COL_REF = collection(db, 'store_ratings');
+    const VISITORS_COL_REF = collection(db, 'store_visitors');
     const productDocRef = (id) => doc(db, 'products', String(id));
 
     const DEFAULT_CATEGORIES = [
@@ -919,6 +920,8 @@
     const CHANNELS_KEY = 'alwaleed_store_channels_v1';
     const RATINGS_KEY = 'alwaleed_store_ratings_v1';
     const RATED_FLAG_KEY = 'alwaleed_store_rated_v1';
+    const VISITOR_ID_KEY = 'alwaleed_visitor_id_v1';
+    const VISITORS_CACHE_KEY = 'alwaleed_store_visitors_v1';
     const ADMIN_KEY = 'alwaleed_admin_unlocked_v1';
 
     let categories = [...DEFAULT_CATEGORIES];
@@ -954,6 +957,12 @@
       }
     } catch (_) {}
 
+    let storeVisitors = [];
+    try {
+      const cachedV = JSON.parse(localStorage.getItem(VISITORS_CACHE_KEY) || '[]');
+      if (Array.isArray(cachedV)) storeVisitors = cachedV;
+    } catch (_) {}
+
     let currentView = 'home', currentCat = null, adminFilter = 'all';
     let editingCategoryId = null, draftCategoryImage = '';
     let editingProductId = null, draftDefaultImage = '';
@@ -966,9 +975,7 @@
     let pct = 0;
     let loaderTimer = null;
     let docSizeTimer = null;
-    let ratingTimerInterval = null;
     let selectedRatingStars = 0;
-    let pendingCategoryExit = false;
 
     function hasUserRatedStore() {
       try { return localStorage.getItem(RATED_FLAG_KEY) === '1'; } catch (_) { return false; }
@@ -981,6 +988,79 @@
     function persistRatingsLocal() {
       try { localStorage.setItem(RATINGS_KEY, JSON.stringify(storeRatings)); } catch (_) {}
     }
+
+    function getOrCreateVisitorId() {
+      try {
+        let vid = localStorage.getItem(VISITOR_ID_KEY);
+        if (!vid) {
+          vid = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+          localStorage.setItem(VISITOR_ID_KEY, vid);
+        }
+        return vid;
+      } catch (_) {
+        return 'v_anon_' + Date.now();
+      }
+    }
+
+    function renderAdminVisitorsWidget() {
+      const uniqueEl = document.getElementById('adminUniqueVisitors');
+      const totalEl = document.getElementById('adminTotalVisitsMeta');
+      if (!uniqueEl || !totalEl) return;
+
+      const uniqueCount = storeVisitors.length;
+      const totalVisits = storeVisitors.reduce((sum, v) => sum + (Number(v.visitsCount) || 1), 0);
+
+      uniqueEl.textContent = Number(uniqueCount).toLocaleString('en-US');
+      totalEl.textContent = `${Number(totalVisits).toLocaleString('en-US')} إجمالي مرات الدخول`;
+    }
+
+    async function trackStoreVisitor() {
+      const vid = getOrCreateVisitorId();
+      const nowMs = Date.now();
+      const existingLocal = storeVisitors.find(v => v.id === vid);
+      const nextCount = (Number(existingLocal?.visitsCount) || 0) + 1;
+
+      const localRecord = {
+        id: vid,
+        visitsCount: nextCount,
+        firstVisitAtMs: existingLocal?.firstVisitAtMs || nowMs,
+        lastVisitAtMs: nowMs
+      };
+
+      storeVisitors = existingLocal
+        ? storeVisitors.map(v => (v.id === vid ? localRecord : v))
+        : [...storeVisitors, localRecord];
+
+      try { localStorage.setItem(VISITORS_CACHE_KEY, JSON.stringify(storeVisitors)); } catch (_) {}
+      renderAdminVisitorsWidget();
+
+      try {
+        await setDoc(doc(VISITORS_COL_REF, vid), {
+          id: vid,
+          visitsCount: nextCount,
+          firstVisitAtMs: localRecord.firstVisitAtMs,
+          lastVisitAtMs: nowMs,
+          lastVisitAt: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.error('Visitor sync error:', err);
+      }
+    }
+
+    onSnapshot(VISITORS_COL_REF, (snapshot) => {
+      const list = [];
+      snapshot.forEach((d) => {
+        const data = d.data() || {};
+        list.push({ ...data, id: data.id || d.id });
+      });
+      if (list.length) {
+        storeVisitors = list;
+        try { localStorage.setItem(VISITORS_CACHE_KEY, JSON.stringify(storeVisitors)); } catch (_) {}
+      }
+      renderAdminVisitorsWidget();
+    }, (err) => {
+      console.error('Firestore visitors listener error:', err);
+    });
 
     function renderStarButtons(hoverVal = 0) {
       const activeVal = hoverVal || selectedRatingStars;
@@ -1005,7 +1085,6 @@
     bindRatingStars();
 
     function openRatingGateModal() {
-      pendingCategoryExit = true;
       selectedRatingStars = 0;
       renderStarButtons(0);
       document.getElementById('ratingError').style.display = 'none';
@@ -1022,10 +1101,11 @@
         document.getElementById('ratingError').style.display = 'block';
         return;
       }
+      const starsToShow = selectedRatingStars;
       const nowMs = Date.now();
       const record = {
         id: 'r_' + nowMs + '_' + Math.random().toString(36).slice(2, 7),
-        stars: selectedRatingStars,
+        stars: starsToShow,
         category: currentCat || '',
         createdAtMs: nowMs
       };
@@ -1034,23 +1114,21 @@
       markUserRatedStore();
       renderAdminRatingWidgets();
 
-      try {
-        await setDoc(doc(RATINGS_COL_REF, record.id), {
-          ...record,
-          createdAt: serverTimestamp()
-        });
-      } catch (err) {
-        console.error('Rating sync error:', err);
-      }
-
-      document.getElementById('thanksStarsDisplay').textContent = '★'.repeat(selectedRatingStars);
+      // إظهار رسالة الشكر والعرفان فوراً دون انتظار الشبكة
+      document.getElementById('thanksStarsDisplay').textContent = '★'.repeat(starsToShow);
       document.getElementById('ratingStepForm').style.display = 'none';
       document.getElementById('ratingStepThanks').style.display = 'block';
+
+      setDoc(doc(RATINGS_COL_REF, record.id), {
+        ...record,
+        createdAt: serverTimestamp()
+      }).catch((err) => {
+        console.error('Rating sync error:', err);
+      });
     }
 
     function finishRatingAndGoHome() {
       document.getElementById('ratingGateModal').classList.remove('open');
-      pendingCategoryExit = false;
       goHome();
     }
 
@@ -1062,20 +1140,10 @@
       goHome();
     }
 
-    function formatElapsedHMS(ms) {
-      const totalSec = Math.max(0, Math.floor(ms / 1000));
-      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-      const s = String(totalSec % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    }
-
     function renderAdminRatingWidgets() {
       const pctEl = document.getElementById('adminRatingPct');
       const metaEl = document.getElementById('adminRatingMeta');
-      const timerEl = document.getElementById('adminFiveStarTimer');
-      const fiveMetaEl = document.getElementById('adminFiveStarMeta');
-      if (!pctEl || !metaEl || !timerEl || !fiveMetaEl) return;
+      if (!pctEl || !metaEl) return;
 
       const valid = storeRatings.filter(r => Number(r.stars) >= 1 && Number(r.stars) <= 5);
       if (!valid.length) {
@@ -1087,39 +1155,6 @@
         const percent = Math.round((avg / 5) * 100);
         pctEl.textContent = `${percent}%`;
         metaEl.textContent = `${valid.length} تقييم • ${avg.toFixed(1)} / 5`;
-      }
-
-      const fiveStars = valid
-        .filter(r => Number(r.stars) === 5)
-        .map(r => {
-          if (typeof r.createdAtMs === 'number') return r.createdAtMs;
-          if (r.createdAt && typeof r.createdAt.toMillis === 'function') return r.createdAt.toMillis();
-          if (r.createdAt && typeof r.createdAt.seconds === 'number') return r.createdAt.seconds * 1000;
-          return 0;
-        })
-        .filter(ts => ts > 0)
-        .sort((a, b) => b - a);
-
-      if (!fiveStars.length) {
-        timerEl.textContent = '--:--:--';
-        fiveMetaEl.textContent = 'لا يوجد تقييم 5 نجوم بعد';
-      } else {
-        const elapsed = Date.now() - fiveStars[0];
-        timerEl.textContent = formatElapsedHMS(elapsed);
-        fiveMetaEl.textContent = `منذ آخر 5 نجوم (${fiveStars.length} تقييم كامل)`;
-      }
-    }
-
-    function startRatingTimerWatcher() {
-      stopRatingTimerWatcher();
-      renderAdminRatingWidgets();
-      ratingTimerInterval = setInterval(renderAdminRatingWidgets, 1000);
-    }
-
-    function stopRatingTimerWatcher() {
-      if (ratingTimerInterval) {
-        clearInterval(ratingTimerInterval);
-        ratingTimerInterval = null;
       }
     }
 
@@ -1607,7 +1642,7 @@
       if (pin !== null) alert('رمز الإدارة غير صحيح.');
       return false;
     }
-    function lockAdmin() { stopRatingTimerWatcher(); sessionStorage.removeItem(ADMIN_KEY); syncAdminHeader(); goHome(); }
+    function lockAdmin() { sessionStorage.removeItem(ADMIN_KEY); syncAdminHeader(); goHome(); }
     function handleTitleTap() {
       if (isAdminUnlocked()) { openAdminPage(); return; }
       titleTaps += 1; clearTimeout(tapTimer); tapTimer = setTimeout(() => { titleTaps = 0; }, 900);
@@ -1624,8 +1659,10 @@
       document.getElementById('aboutView').style.display = viewName === 'about' ? 'block' : 'none';
       document.getElementById('backBtn').style.display = viewName === 'home' ? 'none' : 'inline-block';
       document.getElementById('headerTitle').textContent = titleText;
-      if (viewName === 'admin') startRatingTimerWatcher();
-      else stopRatingTimerWatcher();
+      if (viewName === 'admin') {
+        renderAdminRatingWidgets();
+        renderAdminVisitorsWidget();
+      }
     }
     function goHome() { currentCat = null; showView('home', 'متجر الوليد الإلكتروني'); renderHomeCategories(); }
     function openCategory(cat) { currentCat = cat; showView('category', getCategoryTitle(cat)); renderProducts(); }
@@ -1640,6 +1677,7 @@
 
     function renderAdminPage() {
       renderAdminRatingWidgets();
+      renderAdminVisitorsWidget();
       const statsWrap = document.getElementById('adminStatsRow');
       statsWrap.innerHTML = `<div class="stat-card"><div class="stat-num">${products.length}</div><div class="muted">إجمالي البضاعة</div></div>` +
         categories.map(c => `<div class="stat-card"><div class="stat-num">${products.filter(p => p.category === c.id).length}</div><div class="muted">${c.title}</div></div>`).join('');
@@ -2440,6 +2478,9 @@
 
     syncCategorySelects();
     renderHomeCategories();
+    renderAdminRatingWidgets();
+    renderAdminVisitorsWidget();
+    trackStoreVisitor();
   </script>
 </body>
 </html>
