@@ -220,6 +220,12 @@
       font-weight: 800;
       margin-bottom: 8px;
     }
+    .bundle-old-price {
+      color: #9ca3af;
+      text-decoration: line-through;
+      font-weight: 700;
+      margin-inline-start: 6px;
+    }
     .desc { font-size: 12.5px; color: #4b5563; margin: 6px 0 4px; white-space: pre-line; line-height: 1.5; }
     .stock-note { font-size: 11.5px; color: #0f766e; font-weight: 700; margin-bottom: 4px; }
     .card-actions { margin-top: auto; padding-top: 6px; }
@@ -633,8 +639,16 @@
         </div>
       </div>
 
-      <label>سعر الحبتين (اختياري - يرتبط بمدة الخصم)</label>
-      <input id="pBundlePrice" type="number" min="0" step="any" placeholder="مثال: 9000" />
+      <div class="two-cols">
+        <div>
+          <label>السعر الأساسي للحبتين (اختياري)</label>
+          <input id="pBundleBasePrice" type="number" min="0" step="any" placeholder="مثال: 11000" />
+        </div>
+        <div>
+          <label>سعر الحبتين (اختياري - يرتبط بمدة الخصم)</label>
+          <input id="pBundlePrice" type="number" min="0" step="any" placeholder="مثال: 9000" />
+        </div>
+      </div>
 
       <label>ينتهي الخصم / العرض في (اختياري)</label>
       <input id="pDiscountUntil" type="datetime-local" />
@@ -1175,6 +1189,8 @@
       const pricing = calcDiscountedPrice(rawPrice, product);
       const bundleActive = isBundleOfferActive(product);
       const bundlePrice = bundleActive ? Number(product.bundlePrice) : 0;
+      const bundleBasePrice = Math.max(bundlePrice, Number(product.bundleBasePrice) || 0);
+      const hasBundleDiscount = bundleActive && bundleBasePrice > bundlePrice;
       return {
         image,
         price: pricing.final,
@@ -1182,6 +1198,8 @@
         badge: pricing.badge,
         bundleActive,
         bundlePrice,
+        bundleBasePrice,
+        hasBundleDiscount,
         remaining: pricing.remaining || (bundleActive ? getDiscountRemainingText(product) : ''),
         stock,
         note
@@ -1273,7 +1291,9 @@
       const currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category);
       const v = getEffectiveVariant(selectedProduct, selectedCustomerColor);
       const offerTag = v.badge ? ` (${v.badge})` : (v.bundleActive ? ' (عرض خاص - سعر الحبتين)' : '');
-      const bundlePart = v.bundleActive ? ` | الحبتين: ${formatNum(v.bundlePrice)} ${currency}` : '';
+      const bundlePart = v.bundleActive
+        ? ` | الحبتين: ${formatNum(v.bundlePrice)} ${currency}${v.hasBundleDiscount ? ` (بدلاً من ${formatNum(v.bundleBasePrice)} ${currency})` : ''}`
+        : '';
       document.getElementById('orderSummary').textContent = `القسم: ${catLabel} | البضاعة: ${selectedProduct.name} | السعر: ${formatNum(v.price)} ${currency}${bundlePart}${offerTag}`;
       document.getElementById('orderAltPrice').textContent = getConvertedPriceText(v.price, currency);
     }
@@ -1337,9 +1357,11 @@
         const catLabel = getCategoryTitle(p.category), currency = p.currency || 'ريال يمني';
         const pricing = calcDiscountedPrice(p.price, p);
         const bundleActive = isBundleOfferActive(p);
+        const bundleBase = Math.max(Number(p.bundlePrice) || 0, Number(p.bundleBasePrice) || 0);
+        const hasBundleDisc = bundleActive && bundleBase > Number(p.bundlePrice);
         const discParts = [];
         if (pricing.badge) discParts.push(`${pricing.badge} (${formatNum(pricing.final)} ${currency})`);
-        if (bundleActive) discParts.push(`عرض خاص: حبتين ${formatNum(p.bundlePrice)} ${currency}`);
+        if (bundleActive) discParts.push(`عرض خاص: حبتين ${formatNum(p.bundlePrice)} ${currency}${hasBundleDisc ? ` (أساسي ${formatNum(bundleBase)})` : ''}`);
         const discInfo = discParts.length ? ` • ${discParts.join(' • ')}` : '';
         const newTag = isProductNew(p.createdAt, 3) ? ' • جديدنا' : '';
         const sizeTag = shouldProductHaveShirtSizes(p) ? ' • مقاسات' : '';
@@ -1507,7 +1529,11 @@
                </div>`
             : '');
         const bundleHtml = v.bundleActive
-          ? `<div class="bundle-box">سعر الحبتين: ${formatNum(v.bundlePrice)} ${currency} (${getConvertedPriceText(v.bundlePrice, currency)})</div>`
+          ? `<div class="bundle-box">
+               سعر الحبتين: ${formatNum(v.bundlePrice)} ${currency}
+               ${v.hasBundleDiscount ? `<span class="bundle-old-price">${formatNum(v.bundleBasePrice)} ${currency}</span>` : ''}
+               <div>(${getConvertedPriceText(v.bundlePrice, currency)})</div>
+             </div>`
           : '';
         const newBadgeHtml = isProductNew(p.createdAt, 3)
           ? '<span class="badge-new">جديدنا</span>'
@@ -1573,6 +1599,7 @@
       const name = document.getElementById('pName')?.value.trim() || '';
       const desc = document.getElementById('pDesc')?.value.trim() || '';
       const price = document.getElementById('pPrice')?.value.trim() || '0';
+      const bundleBasePrice = document.getElementById('pBundleBasePrice')?.value.trim() || '';
       const bundlePrice = document.getElementById('pBundlePrice')?.value.trim() || '';
       const currency = document.getElementById('pCurrency')?.value || 'ريال يمني';
       const hasShirtSizes = Boolean(document.getElementById('pHasShirtSizes')?.checked);
@@ -1584,7 +1611,7 @@
         variantsCopy[c] = { note: v.note || '', image: '' };
       }
       const imgBytes = draftDefaultImage ? await estimateImagePayloadBytes(draftDefaultImage) : 0;
-      const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, bundlePrice, currency, hasShirtSizes, colors, variantsCopy })).length;
+      const metaBytes = new TextEncoder().encode(JSON.stringify({ name, desc, price, bundleBasePrice, bundlePrice, currency, hasShirtSizes, colors, variantsCopy })).length;
       const totalBytes = imgBytes + metaBytes;
       const kb = (totalBytes / 1024).toFixed(1);
 
@@ -1615,6 +1642,7 @@
       document.getElementById('pCat').value = currentCat || categories[0]?.id || 'watches';
       document.getElementById('pName').value = ''; document.getElementById('pDesc').value = ''; document.getElementById('pPrice').value = '';
       document.getElementById('pCurrency').value = 'ريال يمني'; document.getElementById('pDiscountType').value = 'none'; document.getElementById('pDiscountValue').value = '';
+      document.getElementById('pBundleBasePrice').value = '';
       document.getElementById('pBundlePrice').value = '';
       document.getElementById('pHasShirtSizes').checked = false;
       document.getElementById('pImage').value = ''; selectedAdminColors = []; colorVariantsDraft = {};
@@ -1651,6 +1679,7 @@
       document.getElementById('pCat').value = p.category || categories[0]?.id || 'watches'; document.getElementById('pName').value = p.name || ''; document.getElementById('pDesc').value = p.desc || '';
       document.getElementById('pPrice').value = p.price || ''; document.getElementById('pCurrency').value = p.currency || 'ريال يمني';
       document.getElementById('pDiscountType').value = p.discountType || 'none'; document.getElementById('pDiscountValue').value = p.discountValue || '';
+      document.getElementById('pBundleBasePrice').value = p.bundleBasePrice || '';
       document.getElementById('pBundlePrice').value = p.bundlePrice || '';
       document.getElementById('pHasShirtSizes').checked = shouldProductHaveShirtSizes(p);
       document.getElementById('pImage').value = ''; selectedAdminColors = Array.isArray(p.colors) ? [...p.colors] : []; colorVariantsDraft = {};
@@ -1675,6 +1704,7 @@
       const discountUntil = document.getElementById('pDiscountUntil').value || '';
       const discountType = document.getElementById('pDiscountType').value || 'none',
         discountValue = document.getElementById('pDiscountValue').value.trim() || '';
+      const bundleBasePrice = document.getElementById('pBundleBasePrice').value.trim() || '';
       const bundlePrice = document.getElementById('pBundlePrice').value.trim() || '';
       const hasShirtSizes = Boolean(document.getElementById('pHasShirtSizes').checked);
       const colors = [...selectedAdminColors],
@@ -1705,6 +1735,7 @@
           currency,
           discountType,
           discountValue,
+          bundleBasePrice,
           bundlePrice,
           discountUntil,
           hasShirtSizes,
@@ -1808,7 +1839,7 @@
         v.note ? `تفاصيل اللون: ${v.note}` : '',
         selectedProduct.desc ? `الوصف: ${selectedProduct.desc}` : '',
         `السعر: ${formatNum(v.price)} ${currency} (${altPrice})`,
-        v.bundleActive ? `عرض خاص - سعر الحبتين: ${formatNum(v.bundlePrice)} ${currency}` : '',
+        v.bundleActive ? `عرض خاص - سعر الحبتين: ${formatNum(v.bundlePrice)} ${currency}${v.hasBundleDiscount ? ` (السعر الأساسي للحبتين: ${formatNum(v.bundleBasePrice)} ${currency})` : ''}` : '',
         `طريقة الدفع: (${ch.type}) ${ch.name}`,
         `الحالة: ${statusText}`,
         `العنوان: ${cleanNote}`,
