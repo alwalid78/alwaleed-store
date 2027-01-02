@@ -342,6 +342,74 @@
       background: var(--gold); color: #111827; font-weight: 900; font-size: 16px; cursor: pointer;
     }
     .wait-text { margin: 0 0 16px; font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
+
+    /* تنسيق فاتورة A6 البيضاء البسيطة والنظيفة */
+    .a6-card {
+      width: 105mm;
+      min-height: 148mm;
+      margin: 0 auto;
+      padding: 7mm;
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #cbd5e1;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .a6-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 4mm;
+      margin-bottom: 4mm;
+    }
+    .a6-brand { display: flex; align-items: center; gap: 8px; }
+    .a6-brand img { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; border: 1px solid #e5e7eb; padding: 2px; background: #fff; }
+    .a6-title { font-size: 13px; font-weight: 800; color: #111827; }
+    .a6-sub { font-size: 10px; color: #6b7280; }
+    .a6-badge {
+      font-size: 10px; font-weight: 700; color: #374151;
+      background: #f8fafc; border: 1px solid #cbd5e1; padding: 3px 8px; border-radius: 6px;
+    }
+    .a6-row {
+      display: flex; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; padding: 2.4mm 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .a6-label { color: #6b7280; font-weight: 700; }
+    .a6-val { color: #111827; font-weight: 800; text-align: left; }
+    .a6-total {
+      margin-top: 4mm; padding: 3.5mm;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 900; color: #111827;
+    }
+    .a6-stamp {
+      margin-top: 7mm;
+      display: inline-block;
+      border: 1.5px solid #15803d;
+      color: #15803d;
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 2mm 5mm;
+      border-radius: 4px;
+    }
+    .a6-foot {
+      margin-top: 7mm; text-align: center; font-size: 10px; color: #6b7280;
+    }
+    .a6-preview-wrap {
+      background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 14px;
+      padding: 12px; margin-top: 12px; overflow-x: auto;
+    }
+    .a6-preview-wrap .a6-card { min-height: auto; }
+
+    @media print {
+      body > *:not(#a6InvoiceSheet) { display: none !important; }
+      body { background: #fff !important; margin: 0 !important; }
+      #a6InvoiceSheet { display: block !important; }
+      .a6-card { border: none !important; }
+      @page { size: A6 portrait; margin: 0; }
+    }
   </style>
 </head>
 <body>
@@ -465,6 +533,10 @@
         </div>
 
         <div id="adminStatsRow" class="stats-row"></div>
+
+        <button type="button" class="btn btn-bank" style="margin-bottom:14px;" onclick="openInvoiceModal()">
+          🧾 إصدار فاتورة A6 (PDF)
+        </button>
 
         <h3 style="margin:0 0 8px; font-size:16px;">إدارة عرض شريط المختارات (شي إن)</h3>
         <div class="cat-editor-card">
@@ -761,6 +833,70 @@
       </div>
     </div>
   </div>
+
+  <div class="modal" id="invoiceModal">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">إصدار فاتورة A6 — متجر الوليد الإلكتروني</h3>
+
+      <label>اختيار طلب جاهز من البضائع (اختياري)</label>
+      <select id="invProductSelect" onchange="fillInvoiceFromProduct()">
+        <option value="">-- كتابة يدوية --</option>
+      </select>
+
+      <div class="two-cols">
+        <div>
+          <label>رقم الفاتورة</label>
+          <input id="invNumber" placeholder="مثال: INV-1045" />
+        </div>
+        <div>
+          <label>التاريخ</label>
+          <input id="invDate" placeholder="مثال: 2027/01/02" />
+        </div>
+      </div>
+
+      <label>اسم الزبون</label>
+      <input id="invCustomerName" placeholder="مثال: أحمد سالم بن محفوظ" />
+
+      <label>عنوان / مدينة الزبون</label>
+      <input id="invCustomerAddr" placeholder="مثال: القطن - وادي دوعن" />
+
+      <label>اسم البضاعة والتفاصيل</label>
+      <input id="invItemName" placeholder="مثال: ساعة جلد فاخرة - أسود - L" />
+
+      <div class="two-cols">
+        <div>
+          <label>المبلغ</label>
+          <input id="invPrice" type="number" min="0" step="any" placeholder="0" />
+        </div>
+        <div>
+          <label>العملة</label>
+          <select id="invCurrency">
+            <option value="YER">YER</option>
+            <option value="SAR">SAR</option>
+          </select>
+        </div>
+      </div>
+
+      <label>حالة الدفع</label>
+      <select id="invStatus">
+        <option value="تم إيصال المبلغ">تم إيصال المبلغ</option>
+        <option value="تم إرسال المبلغ (بانتظار التأكيد)">تم إرسال المبلغ (بانتظار التأكيد)</option>
+      </select>
+
+      <label>عبارة أسفل الفاتورة</label>
+      <input id="invFooter" value="شكراً لثقتك بمتجر الوليد الإلكتروني" />
+
+      <div id="invoiceLivePreview" class="a6-preview-wrap" style="display:none;"></div>
+
+      <div class="row">
+        <button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="toggleInvoicePreview()">معاينة</button>
+        <button type="button" class="btn" style="flex:1;" onclick="renderAndPrintInvoiceA6()">طباعة / حفظ PDF (A6)</button>
+        <button type="button" class="btn btn-outline" style="color:#111; border-color:#cbd5e1;" onclick="closeInvoiceModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="a6InvoiceSheet" style="display:none;"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -1176,6 +1312,7 @@
       document.getElementById('commentError').style.display = 'none';
       renderAccountUI(); renderCommentsList();
       document.getElementById('commentsModal').classList.add('open');
+      pushStoreState({ overlay: 'comments', id: productId });
     }
     function closeCommentsModal() { document.getElementById('commentsModal').classList.remove('open'); activeCommentProductId = null; }
 
@@ -1700,7 +1837,11 @@
     }
     syncAdminHeader();
 
+    let isHandlingPopState = false;
+    function pushStoreState(stateObj) { if (!isHandlingPopState) { try { history.pushState(stateObj, '', location.href); } catch (_) {} } }
+
     function showView(viewName, titleText) {
+      const prevView = currentView;
       currentView = viewName;
       document.getElementById('homeView').style.display = viewName === 'home' ? 'flex' : 'none';
       document.getElementById('categoryView').style.display = viewName === 'category' ? 'block' : 'none';
@@ -1711,6 +1852,7 @@
       document.getElementById('backBtn').style.display = viewName === 'home' ? 'none' : 'inline-block';
       syncAdminHeader(); document.getElementById('headerTitle').textContent = titleText; renderSheinStrip();
       if (viewName === 'admin') { renderAdminRatingWidgets(); renderAdminVisitorsWidget(); renderAdminCommentsModeration(); }
+      if (!isHandlingPopState && viewName !== 'home' && prevView !== viewName) pushStoreState({ storeView: viewName, cat: currentCat });
     }
     function goHome() { currentCat = null; showView('home', 'متجر الوليد الإلكتروني'); renderHomeCategories(); }
     function openCategory(cat) { currentCat = cat; showView('category', getCategoryTitle(cat)); renderProducts(); }
@@ -1836,6 +1978,7 @@
       if (!v.image) return;
       zoomedProductId = p.id; document.getElementById('zoomTitle').textContent = activeColor ? `${p.name} (${activeColor})` : p.name;
       document.getElementById('zoomImg').src = v.image; resetZoom(); document.getElementById('zoomModal').classList.add('open');
+      pushStoreState({ overlay: 'zoom', id });
     }
     function closeZoomModal() { document.getElementById('zoomModal').classList.remove('open'); zoomedProductId = null; resetZoom(); }
     function handleZoomBackdrop(e) { if (e.target.id === 'zoomStage' || e.target.id === 'zoomModal') closeZoomModal(); }
@@ -1929,6 +2072,7 @@
       document.getElementById('pDiscountType').value = 'none';
       document.getElementById('pHasShirtSizes').checked = false; selectedAdminColors = []; colorVariantsDraft = {};
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+      pushStoreState({ overlay: 'add' });
       startDocSizeWatcher();
     }
 
@@ -1949,6 +2093,7 @@
       selectedAdminColors.forEach(c => { colorVariantsDraft[c] = { note: p.variants?.[c]?.note || '' }; });
       document.getElementById('pDiscountUntil').value = p.discountUntil || '';
       renderAdminColors(); renderVariantEditors(); document.getElementById('saveError').style.display = 'none'; document.getElementById('addModal').classList.add('open');
+      pushStoreState({ overlay: 'edit', id });
       startDocSizeWatcher();
     }
 
@@ -1996,6 +2141,7 @@
         if (!Array.isArray(paymentChannels) || !paymentChannels.length) paymentChannels = [...DEFAULT_CHANNELS];
         selectedChannelId = paymentChannels[0].id; renderChannels(); renderChannelDetails();
         document.getElementById('orderModal')?.classList.add('open');
+        pushStoreState({ overlay: 'order', id });
       } catch (err) { console.error(err); alert('تعذر فتح نافذة الطلب.'); }
     }
     function closeOrderModal() { document.getElementById('orderModal').classList.remove('open'); }
@@ -2024,6 +2170,7 @@
       const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('open');
       if (shouldOpen) renderAccountUI();
       drawer.classList.toggle('open', shouldOpen); backdrop.classList.toggle('open', shouldOpen);
+      if (!isHandlingPopState && shouldOpen) pushStoreState({ overlay: 'drawer' });
     }
 
     const CONTACT_LINKS = {
@@ -2062,9 +2209,112 @@
     }
     document.getElementById('enterGateBtn')?.addEventListener('click', startLoadingAfterWelcome);
 
-    let isHandlingPopState = false;
+    function buildInvoiceCardHtml() {
+      const invNo = escapeHtml(document.getElementById('invNumber')?.value.trim() || ('INV-' + String(Date.now()).slice(-6)));
+      const dateStr = escapeHtml(document.getElementById('invDate')?.value.trim() || new Date().toLocaleDateString('ar-YE'));
+      const customer = escapeHtml(document.getElementById('invCustomerName')?.value.trim() || '—');
+      const addr = escapeHtml(document.getElementById('invCustomerAddr')?.value.trim() || '—');
+      const item = escapeHtml(document.getElementById('invItemName')?.value.trim() || '—');
+      const price = Number(document.getElementById('invPrice')?.value || 0);
+      const currency = normalizeCurrency(document.getElementById('invCurrency')?.value || 'YER');
+      const status = escapeHtml(document.getElementById('invStatus')?.value || 'تم إيصال المبلغ');
+      const footerNote = escapeHtml(document.getElementById('invFooter')?.value.trim() || 'شكراً لثقتك بمتجر الوليد الإلكتروني');
+
+      return `
+        <div class="a6-card">
+          <div class="a6-head">
+            <div class="a6-brand">
+              <img src="img/logo.png?v=2" alt="شعار المتجر" />
+              <div>
+                <div class="a6-title">متجر الوليد الإلكتروني</div>
+                <div class="a6-sub">فاتورة إلكترونية • A6</div>
+              </div>
+            </div>
+            <span class="a6-badge">${invNo}</span>
+          </div>
+
+          <div class="a6-row"><span class="a6-label">التاريخ</span><span class="a6-val">${dateStr}</span></div>
+          <div class="a6-row"><span class="a6-label">اسم الزبون</span><span class="a6-val">${customer}</span></div>
+          <div class="a6-row"><span class="a6-label">العنوان</span><span class="a6-val">${addr}</span></div>
+          <div class="a6-row"><span class="a6-label">البضاعة</span><span class="a6-val">${item}</span></div>
+
+          <div class="a6-total">
+            <span>الإجمالي</span>
+            <span>${formatNum(price)} ${currency}</span>
+          </div>
+
+          <div style="text-align:center;">
+            <div class="a6-stamp">✓ ${status}</div>
+          </div>
+
+          <div class="a6-foot">${footerNote}</div>
+        </div>
+      `;
+    }
+
+    function openInvoiceModal() {
+      if (!isAdminUnlocked() && !unlockAdminPrompt()) return;
+      const sel = document.getElementById('invProductSelect');
+      sel.innerHTML = '<option value="">-- كتابة يدوية --</option>' +
+        products.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${formatNum(p.price)} ${normalizeCurrency(p.currency)})</option>`).join('');
+      const numEl = document.getElementById('invNumber');
+      const dateEl = document.getElementById('invDate');
+      if (numEl && !numEl.value.trim()) numEl.value = 'INV-' + String(Date.now()).slice(-6);
+      if (dateEl && !dateEl.value.trim()) dateEl.value = new Date().toLocaleDateString('ar-YE');
+      const prevEl = document.getElementById('invoiceLivePreview');
+      if (prevEl && prevEl.style.display !== 'none') prevEl.innerHTML = buildInvoiceCardHtml();
+      document.getElementById('invoiceModal').classList.add('open');
+      pushStoreState({ overlay: 'invoice' });
+    }
+
+    function closeInvoiceModal() {
+      document.getElementById('invoiceModal').classList.remove('open');
+    }
+
+    function fillInvoiceFromProduct() {
+      const id = document.getElementById('invProductSelect').value;
+      const p = products.find(item => String(item.id) === String(id));
+      if (!p) return;
+      const v = getEffectiveVariant(p, (p.colors && p.colors[0]) || '');
+      document.getElementById('invItemName').value = p.name || '';
+      document.getElementById('invPrice').value = v.price || p.price || '';
+      document.getElementById('invCurrency').value = normalizeCurrency(p.currency);
+      const prevEl = document.getElementById('invoiceLivePreview');
+      if (prevEl && prevEl.style.display !== 'none') prevEl.innerHTML = buildInvoiceCardHtml();
+    }
+
+    function toggleInvoicePreview() {
+      const prevEl = document.getElementById('invoiceLivePreview');
+      if (!prevEl) return;
+      const willShow = prevEl.style.display === 'none';
+      if (willShow) {
+        prevEl.innerHTML = buildInvoiceCardHtml();
+        prevEl.style.display = 'block';
+      } else {
+        prevEl.style.display = 'none';
+      }
+    }
+
+    function renderAndPrintInvoiceA6() {
+      const customer = document.getElementById('invCustomerName').value.trim();
+      const item = document.getElementById('invItemName').value.trim();
+      if (!customer || !item) {
+        alert('يرجى كتابة اسم الزبون واسم البضاعة أولاً.');
+        return;
+      }
+      const sheet = document.getElementById('a6InvoiceSheet');
+      sheet.innerHTML = buildInvoiceCardHtml();
+      closeInvoiceModal();
+      sheet.style.display = 'block';
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => { sheet.style.display = 'none'; }, 500);
+      }, 150);
+    }
+
     function closeTopOverlay() {
       if (document.getElementById('ratingGateModal')?.classList.contains('open')) return true;
+      if (document.getElementById('invoiceModal')?.classList.contains('open')) { closeInvoiceModal(); return true; }
       if (document.getElementById('commentsModal')?.classList.contains('open')) { closeCommentsModal(); return true; }
       if (document.getElementById('zoomModal')?.classList.contains('open')) { closeZoomModal(); return true; }
       if (document.getElementById('addModal')?.classList.contains('open')) { closeAddModal(); return true; }
@@ -2072,20 +2322,6 @@
       if (document.getElementById('sideDrawer')?.classList.contains('open')) { toggleSideDrawer(false); return true; }
       return false;
     }
-    function pushStoreState(stateObj) { if (!isHandlingPopState) { try { history.pushState(stateObj, '', location.href); } catch (_) {} } }
-
-    const _origShowView = showView;
-    showView = function(viewName, titleText) { const prevView = currentView; _origShowView(viewName, titleText); if (!isHandlingPopState && viewName !== 'home' && prevView !== viewName) pushStoreState({ storeView: viewName, cat: currentCat }); };
-    const _origOpenOrderById = openOrderById;
-    openOrderById = function(id) { _origOpenOrderById(id); if (document.getElementById('orderModal')?.classList.contains('open')) pushStoreState({ overlay: 'order', id }); };
-    const _origOpenAddModal = openAddModal;
-    openAddModal = function() { _origOpenAddModal(); if (document.getElementById('addModal')?.classList.contains('open')) pushStoreState({ overlay: 'add' }); };
-    const _origOpenEditModal = openEditModal;
-    openEditModal = function(id) { _origOpenEditModal(id); if (document.getElementById('addModal')?.classList.contains('open')) pushStoreState({ overlay: 'edit', id }); };
-    const _origOpenZoomById = openZoomById;
-    openZoomById = function(id) { _origOpenZoomById(id); if (document.getElementById('zoomModal')?.classList.contains('open')) pushStoreState({ overlay: 'zoom', id }); };
-    const _origToggleSideDrawer = toggleSideDrawer;
-    toggleSideDrawer = function(forceOpen) { _origToggleSideDrawer(forceOpen); if (!isHandlingPopState && document.getElementById('sideDrawer')?.classList.contains('open')) pushStoreState({ overlay: 'drawer' }); };
 
     window.addEventListener('popstate', () => {
       isHandlingPopState = true;
@@ -2134,7 +2370,8 @@
       openOrderById, openZoomById, openCommentsModal, closeCommentsModal, submitProductComment, deleteProductComment,
       setAdminCommentStatus, setAdminCommentCategory, approveProductComment, setFeaturedComment,
       shareStoreLink, startLoadingAfterWelcome, enterStoreFromSplash, toggleSideDrawer, openContactPage, openAboutPage,
-      cleanupOldVariantImages, logoutCustomerAccount, reopenAccountGate, openAccountSettings
+      cleanupOldVariantImages, logoutCustomerAccount, reopenAccountGate, openAccountSettings,
+      openInvoiceModal, closeInvoiceModal, fillInvoiceFromProduct, toggleInvoicePreview, renderAndPrintInvoiceA6
     });
 
     initWelcomeGateAccountInputs();
