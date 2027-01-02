@@ -81,7 +81,7 @@
       width: 34px; height: 34px; object-fit: contain;
       border-radius: 9px; background: #fff; padding: 2px; flex-shrink: 0;
     }
-    header h2 { margin: 0; font-size: 16.5px; user-select: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header h2 { margin: 0; font-size: 16px; user-select: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .btn {
       border: 0; border-radius: 11px; padding: 9px 13px; font-weight: 700; cursor: pointer;
       background: var(--gold); color: #111827; font-size: 13px;
@@ -331,6 +331,33 @@
       background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
     }
 
+    .shein-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .shein-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    .shein-picker-row.selected {
+      border-color: var(--primary);
+      background: #fef2f2;
+    }
+    .shein-picker-row input[type="checkbox"] {
+      width: auto;
+      flex-shrink: 0;
+    }
+
     .swatches-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
     .swatch-dot {
       width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(17, 24, 39, 0.25);
@@ -478,11 +505,6 @@
     </div>
   </div>
 
-  <!-- أيقونة القائمة الجانبية الدائرية تحت الهيدر -->
-  <button type="button" onclick="toggleSideDrawer()" aria-label="القائمة" style="position:fixed; top:76px; left:14px; z-index:1001; width:46px; height:46px; border:2px solid rgba(255,255,255,0.85); border-radius:50%; background:linear-gradient(160deg, #4a0509, #7a0c12); color:#fff; font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(74,5,9,0.28);">
-    ☰
-  </button>
-
   <div id="sideDrawerBackdrop" class="side-drawer-backdrop" onclick="toggleSideDrawer(false)"></div>
 
   <aside id="sideDrawer" class="side-drawer" style="padding:0; background:linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);">
@@ -504,7 +526,8 @@
       <img src="img/logo.png?v=2" alt="شعار المتجر" class="header-logo" />
       <h2 id="headerTitle" onclick="handleTitleTap()">متجر الوليد الإلكتروني</h2>
     </div>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+      <button class="btn btn-outline" id="menuHeaderBtn" type="button" onclick="toggleSideDrawer()" aria-label="القائمة">☰</button>
       <button class="btn btn-outline" id="backBtn" style="display:none;" onclick="requestGoHome()">الرئيسية</button>
       <button class="btn" id="adminPageBtn" onclick="openAdminPage()">🔒 الإدارة</button>
       <button class="btn btn-outline" id="lockBtn" style="display:none;" onclick="lockAdmin()">خروج</button>
@@ -545,6 +568,21 @@
 
         <div id="adminStatsRow" class="stats-row"></div>
 
+        <h3 style="margin:0 0 8px; font-size:16px;">إدارة عرض شريط المختارات (شي إن)</h3>
+        <div class="cat-editor-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong id="sheinSelectionStatus">عرض تلقائي (أحدث المنتجات بالصور)</strong>
+            <button type="button" class="btn-outline" style="color:#111; border-color:#cbd5e1; padding:6px 10px; font-size:12px;" onclick="clearSheinFeaturedSelection()">إعادة للتلقائي</button>
+          </div>
+          <div class="muted" style="margin-top:4px; font-size:12px;">اختر البضائع التي تريد ظهورها في شريط أعلى الرئيسية، ثم اضغط حفظ الاختيار.</div>
+          <div id="adminSheinPickerList" class="shein-picker-list"></div>
+          <div class="row">
+            <button type="button" class="btn" style="flex:1;" onclick="saveSheinFeaturedSelection()">حفظ بضائع الشريط العلوي</button>
+          </div>
+        </div>
+
+        <hr class="section-divider" />
+
         <h3 style="margin:0 0 8px; font-size:16px;">إدارة الفئات والأقسام</h3>
         <div class="cat-editor-card">
           <strong id="catFormTitle">إضافة فئة جديدة</strong>
@@ -558,6 +596,7 @@
               <input id="catColorInput" type="color" value="#7a0c12" style="height:40px; padding:4px;" />
             </div>
           </div>
+          <div id="catColorSwatches" class="color-picker-grid" style="margin-top:8px;"></div>
           <label>صورة / شعار الفئة من الجهاز</label>
           <input id="catImageInput" type="file" accept="image/*" onchange="handleCategoryImageFile(this)" />
           <label>لون خلفية إطار الصورة</label>
@@ -843,6 +882,21 @@
       }
     ];
 
+    const CATEGORY_COLOR_PRESETS = [
+      { name: 'عنابي المتجر', hex: '#7a0c12' },
+      { name: 'ذهبي', hex: '#d97706' },
+      { name: 'أسود', hex: '#111827' },
+      { name: 'كحلي', hex: '#1e3a8a' },
+      { name: 'أزرق', hex: '#0284c7' },
+      { name: 'أخضر', hex: '#15803d' },
+      { name: 'زمردي', hex: '#0f766e' },
+      { name: 'بني', hex: '#78350f' },
+      { name: 'أحمر', hex: '#dc2626' },
+      { name: 'وردي', hex: '#db2777' },
+      { name: 'بنفسجي', hex: '#7c3aed' },
+      { name: 'رمادي', hex: '#6b7280' }
+    ];
+
     const SHIRT_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
     const EXCHANGE_CONFIG = { sarToYer: 412 };
 
@@ -867,6 +921,7 @@
     const CATEGORIES_KEY = 'alwaleed_store_categories_v1';
     const STORAGE_KEY = 'alwaleed_store_products_v1';
     const CHANNELS_KEY = 'alwaleed_store_channels_v1';
+    const SHEIN_FEATURED_KEY = 'alwaleed_shein_featured_v1';
     const RATINGS_KEY = 'alwaleed_store_ratings_v1';
     const RATED_FLAG_KEY = 'alwaleed_store_rated_v1';
     const VISITOR_ID_KEY = 'alwaleed_visitor_id_v1';
@@ -880,6 +935,9 @@
     try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (Array.isArray(s)) products = s; } catch (_) {}
     let paymentChannels = [...DEFAULT_CHANNELS];
     try { const s = JSON.parse(localStorage.getItem(CHANNELS_KEY) || 'null'); if (Array.isArray(s) && s.length) paymentChannels = s; } catch (_) {}
+    let sheinFeaturedIds = [];
+    try { const s = JSON.parse(localStorage.getItem(SHEIN_FEATURED_KEY) || '[]'); if (Array.isArray(s)) sheinFeaturedIds = s.map(String); } catch (_) {}
+    let sheinDraftIds = [...sheinFeaturedIds];
     let storeRatings = [];
     try { const s = JSON.parse(localStorage.getItem(RATINGS_KEY) || '[]'); if (Array.isArray(s)) storeRatings = s; } catch (_) {}
     let storeVisitors = [];
@@ -900,6 +958,27 @@
     function hasUserRatedStore() { try { return localStorage.getItem(RATED_FLAG_KEY) === '1'; } catch (_) { return false; } }
     function markUserRatedStore() { try { localStorage.setItem(RATED_FLAG_KEY, '1'); } catch (_) {} }
     function persistRatingsLocal() { try { localStorage.setItem(RATINGS_KEY, JSON.stringify(storeRatings)); } catch (_) {} }
+
+    function renderCategoryColorSwatches() {
+      const wrap = document.getElementById('catColorSwatches');
+      const input = document.getElementById('catColorInput');
+      if (!wrap || !input) return;
+      const currentHex = (input.value || '').toLowerCase();
+      wrap.innerHTML = '';
+      CATEGORY_COLOR_PRESETS.forEach(c => {
+        const active = c.hex.toLowerCase() === currentHex;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `color-chip ${active ? 'selected' : ''}`;
+        btn.innerHTML = `<span class="chip-dot" style="background:${c.hex}"></span>${c.name}`;
+        btn.onclick = () => {
+          input.value = c.hex;
+          renderCategoryColorSwatches();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+    document.getElementById('catColorInput')?.addEventListener('input', renderCategoryColorSwatches);
 
     function getCommentsForProduct(productId) {
       return productComments.filter(c => String(c.productId) === String(productId))
@@ -1089,15 +1168,27 @@
       renderAdminRatingWidgets();
     }, (err) => console.error(err));
 
+    function getSheinStripProducts() {
+      const withImages = products.filter(p => p && p.image);
+      if (!withImages.length) return [];
+      if (Array.isArray(sheinFeaturedIds) && sheinFeaturedIds.length) {
+        const picked = sheinFeaturedIds
+          .map(id => withImages.find(p => String(p.id) === String(id)))
+          .filter(Boolean);
+        if (picked.length) return picked;
+      }
+      return withImages.slice(0, 12);
+    }
+
     function renderSheinStrip() {
       const sec = document.getElementById('sheinShowcaseSection');
       const strip = document.getElementById('sheinStrip');
       if (!sec || !strip) return;
       if (currentView !== 'home') { sec.style.display = 'none'; return; }
-      const withImages = products.filter(p => p && p.image).slice(0, 12);
-      if (!withImages.length) { sec.style.display = 'none'; return; }
+      const items = getSheinStripProducts();
+      if (!items.length) { sec.style.display = 'none'; return; }
       sec.style.display = 'block';
-      strip.innerHTML = withImages.map(p => {
+      strip.innerHTML = items.map(p => {
         const v = getEffectiveVariant(p, (p.colors && p.colors[0]) || '');
         const currency = p.currency || 'ريال يمني';
         return `
@@ -1112,6 +1203,69 @@
       }).join('');
     }
 
+    function renderAdminSheinPicker() {
+      const listEl = document.getElementById('adminSheinPickerList');
+      const statusEl = document.getElementById('sheinSelectionStatus');
+      if (!listEl || !statusEl) return;
+
+      const validDraft = sheinDraftIds.filter(id => products.some(p => String(p.id) === String(id)));
+      sheinDraftIds = validDraft;
+
+      statusEl.textContent = sheinDraftIds.length
+        ? `محدد يدوياً (${sheinDraftIds.length} بضاعة)`
+        : 'عرض تلقائي (أحدث المنتجات بالصور)';
+
+      if (!products.length) {
+        listEl.innerHTML = `<p class="muted" style="text-align:center; margin:8px 0;">لا توجد بضائع بعد.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = products.map(p => {
+        const idStr = String(p.id);
+        const checked = sheinDraftIds.includes(idStr);
+        const catLabel = getCategoryTitle(p.category);
+        return `
+          <label class="shein-picker-row ${checked ? 'selected' : ''}" style="margin:0;">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSheinDraftProduct('${idStr}', this.checked)" />
+            ${p.image ? `<img src="${p.image}" alt="${p.name}" style="width:42px; height:42px; border-radius:8px; object-fit:cover; flex-shrink:0;">` : `<div style="width:42px; height:42px; border-radius:8px; background:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:10px; flex-shrink:0;">بلا صورة</div>`}
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:13px; font-weight:800; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+              <div class="muted" style="font-size:11px;">${catLabel} • ${formatNum(p.price)} ${p.currency || 'ريال يمني'}</div>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleSheinDraftProduct(idStr, isChecked) {
+      if (isChecked) {
+        if (!sheinDraftIds.includes(idStr)) sheinDraftIds.push(idStr);
+      } else {
+        sheinDraftIds = sheinDraftIds.filter(id => id !== idStr);
+      }
+      renderAdminSheinPicker();
+    }
+
+    async function saveSheinFeaturedSelection() {
+      if (!isAdminUnlocked()) return;
+      sheinFeaturedIds = [...sheinDraftIds];
+      try { localStorage.setItem(SHEIN_FEATURED_KEY, JSON.stringify(sheinFeaturedIds)); } catch (_) {}
+      await syncStoreMetaToCloud();
+      renderSheinStrip();
+      renderAdminSheinPicker();
+      alert(sheinFeaturedIds.length ? `تم حفظ ${sheinFeaturedIds.length} بضاعة في شريط العرض العلوي.` : 'تمت العودة للعرض التلقائي.');
+    }
+
+    async function clearSheinFeaturedSelection() {
+      if (!isAdminUnlocked()) return;
+      sheinDraftIds = [];
+      sheinFeaturedIds = [];
+      try { localStorage.setItem(SHEIN_FEATURED_KEY, JSON.stringify([])); } catch (_) {}
+      await syncStoreMetaToCloud();
+      renderSheinStrip();
+      renderAdminSheinPicker();
+    }
+
     function refreshAllViews() {
       syncCategorySelects();
       renderHomeCategories();
@@ -1122,7 +1276,7 @@
 
     async function syncStoreMetaToCloud() {
       if (isRemoteUpdating) return true;
-      try { await setDoc(STORE_DOC_REF, { categories, paymentChannels, updatedAt: Date.now() }, { merge: true }); return true; }
+      try { await setDoc(STORE_DOC_REF, { categories, paymentChannels, sheinFeaturedIds, updatedAt: Date.now() }, { merge: true }); return true; }
       catch (err) { console.error(err); return false; }
     }
     async function saveProductToCloud(productRecord) {
@@ -1169,6 +1323,11 @@
           paymentChannels = data.paymentChannels;
           if (!paymentChannels.some(c => c.id === selectedChannelId)) selectedChannelId = paymentChannels[0].id;
           try { localStorage.setItem(CHANNELS_KEY, JSON.stringify(paymentChannels)); } catch (_) {}
+        }
+        if (Array.isArray(data.sheinFeaturedIds)) {
+          sheinFeaturedIds = data.sheinFeaturedIds.map(String);
+          sheinDraftIds = [...sheinFeaturedIds];
+          try { localStorage.setItem(SHEIN_FEATURED_KEY, JSON.stringify(sheinFeaturedIds)); } catch (_) {}
         }
         if (Array.isArray(data.products) && data.products.length) await migrateLegacyProductsIfNeeded(data.products);
         refreshAllViews();
@@ -1257,6 +1416,7 @@
       document.getElementById('catNameInput').value = ''; document.getElementById('catColorInput').value = '#7a0c12';
       document.getElementById('catBgInput').value = '#0a0a0a'; document.getElementById('catImageInput').value = '';
       document.getElementById('catPreviewRow').style.display = 'none'; document.getElementById('catError').style.display = 'none';
+      renderCategoryColorSwatches();
     }
 
     function openEditCategory(catId) {
@@ -1268,6 +1428,7 @@
       const row = document.getElementById('catPreviewRow'), img = document.getElementById('catPreviewImg');
       if (draftCategoryImage) { img.src = draftCategoryImage; row.style.display = 'flex'; } else row.style.display = 'none';
       document.getElementById('catError').style.display = 'none';
+      renderCategoryColorSwatches();
     }
 
     function saveCategory() {
@@ -1447,7 +1608,7 @@
     function syncAdminHeader() {
       const unlocked = isAdminUnlocked();
       document.getElementById('adminPageBtn').textContent = unlocked ? 'الإدارة' : '🔒 الإدارة';
-      document.getElementById('lockBtn').style.display = unlocked ? 'inline-block' : 'none';
+      document.getElementById('lockBtn').style.display = (currentView === 'admin' && unlocked) ? 'inline-block' : 'none';
     }
     function unlockAdminPrompt() {
       const pin = prompt('أدخل رمز الإدارة:');
@@ -1470,7 +1631,11 @@
       document.getElementById('adminView').style.display = viewName === 'admin' ? 'block' : 'none';
       document.getElementById('contactView').style.display = viewName === 'contact' ? 'block' : 'none';
       document.getElementById('aboutView').style.display = viewName === 'about' ? 'block' : 'none';
+
+      document.getElementById('menuHeaderBtn').style.display = viewName === 'home' ? 'inline-block' : 'none';
       document.getElementById('backBtn').style.display = viewName === 'home' ? 'none' : 'inline-block';
+      syncAdminHeader();
+
       document.getElementById('headerTitle').textContent = titleText;
       renderSheinStrip();
       if (viewName === 'admin') { renderAdminRatingWidgets(); renderAdminVisitorsWidget(); }
@@ -1492,6 +1657,9 @@
       renderAdminRatingWidgets(); renderAdminVisitorsWidget();
       document.getElementById('adminStatsRow').innerHTML = `<div class="stat-card"><div class="stat-num">${products.length}</div><div class="muted">إجمالي البضاعة</div></div>` +
         categories.map(c => `<div class="stat-card"><div class="stat-num">${products.filter(p => p.category === c.id).length}</div><div class="muted">${c.title}</div></div>`).join('');
+      sheinDraftIds = [...sheinFeaturedIds];
+      renderAdminSheinPicker();
+      renderCategoryColorSwatches();
       renderAdminCategoriesList(); renderAdminFilterPills(); renderAdminProducts(); renderAdminChannels();
     }
 
@@ -1520,6 +1688,9 @@
       if (!isAdminUnlocked() || !confirm('هل أنت متأكد من حذف هذا المنتج؟')) return;
       const prev = [...products];
       products = products.filter(p => String(p.id) !== String(id)); persistProductsLocal();
+      sheinFeaturedIds = sheinFeaturedIds.filter(pid => String(pid) !== String(id));
+      sheinDraftIds = sheinDraftIds.filter(pid => String(pid) !== String(id));
+      try { localStorage.setItem(SHEIN_FEATURED_KEY, JSON.stringify(sheinFeaturedIds)); } catch (_) {}
       if (!(await deleteProductFromCloud(id))) { products = prev; persistProductsLocal(); alert('تعذر حذف المنتج من Firestore.'); }
       refreshAllViews();
     }
@@ -1926,6 +2097,7 @@
     Object.assign(window, {
       handleTitleTap, goHome, requestGoHome, submitStoreRating, finishRatingAndGoHome, openAdminPage, lockAdmin,
       handleCategoryImageFile, saveCategory, resetCategoryForm, openEditCategory, deleteCategory,
+      toggleSheinDraftProduct, saveSheinFeaturedSelection, clearSheinFeaturedSelection,
       openAddModal, openEditModal, closeAddModal, saveProduct, closeOrderModal, handleZoomBackdrop, closeZoomModal,
       adjustZoom, resetZoom, orderFromZoom, setAdminFilter, deleteProductFromAdmin, addPaymentChannel, deletePaymentChannel,
       openChannelApp, copyActiveAccount, sendWhatsAppOrder, sendWhatsAppMessage, updateVariantField, selectCardColor,
@@ -1935,6 +2107,7 @@
     });
 
     syncCategorySelects();
+    renderCategoryColorSwatches();
     renderHomeCategories();
     renderSheinStrip();
     renderAdminRatingWidgets();
