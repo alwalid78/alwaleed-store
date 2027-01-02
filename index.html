@@ -210,12 +210,8 @@
       pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,0.22);
       display: inline-flex; align-items: center; gap: 4px;
     }
-    .delivery-badge.on-demand {
-      background: #2563eb; color: #ffffff;
-    }
-    .delivery-badge.express {
-      background: #facc15; color: #111827; border: 1px solid #eab308;
-    }
+    .delivery-badge.on-demand { background: #2563eb; color: #ffffff; }
+    .delivery-badge.express { background: #facc15; color: #111827; border: 1px solid #eab308; }
     .discount-wrap { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
     .discount-badge-new { background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
     .bundle-badge-new { background: #b45309; color: #fff; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
@@ -633,8 +629,8 @@
         <div>
           <label>العملة</label>
           <select id="pCurrency">
-            <option value="ريال يمني">ريال يمني</option>
-            <option value="ريال سعودي">ريال سعودي</option>
+            <option value="YER">YER</option>
+            <option value="SAR">SAR</option>
           </select>
         </div>
       </div>
@@ -858,6 +854,11 @@
     let selectedRatingStars = 0, activeCommentProductId = null, ratingSyncErrorMsg = '';
     let adminCommentStatusFilter = 'pending', adminCommentCatFilter = 'all';
     let sheinAutoTimer = null, sheinPauseUntil = 0;
+
+    function normalizeCurrency(curr) {
+      if (curr === 'SAR' || curr === 'ريال سعودي') return 'SAR';
+      return 'YER';
+    }
 
     function escapeHtml(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1358,7 +1359,7 @@
       if (!items.length) { sec.style.display = 'none'; stopSheinAutoScroll(); return; }
       sec.style.display = 'block';
       strip.innerHTML = items.map(p => {
-        const v = getEffectiveVariant(p, (p.colors && p.colors[0]) || ''), currency = p.currency || 'ريال يمني';
+        const v = getEffectiveVariant(p, (p.colors && p.colors[0]) || ''), currency = normalizeCurrency(p.currency);
         const hasDiscount = Boolean(v.badge) && v.price < v.basePrice, hasOffer = Boolean(v.bundleActive);
         const topRightBadges = [];
         if (hasOffer) topRightBadges.push('<span class="shein-tag-offer">عرض</span>');
@@ -1380,7 +1381,7 @@
       if (!products.length) { listEl.innerHTML = `<p class="muted" style="text-align:center; margin:8px 0;">لا توجد بضائع بعد.</p>`; return; }
       listEl.innerHTML = products.map(p => {
         const idStr = String(p.id), checked = sheinDraftIds.includes(idStr), catLabel = getCategoryTitle(p.category);
-        return `<label class="shein-picker-row ${checked ? 'selected' : ''}" style="margin:0;"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSheinDraftProduct('${idStr}', this.checked)" />${p.image ? `<img src="${p.image}" alt="${p.name}" style="width:42px; height:42px; border-radius:8px; object-fit:cover; flex-shrink:0;">` : `<div style="width:42px; height:42px; border-radius:8px; background:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:10px; flex-shrink:0;">بلا صورة</div>`}<div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:800; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div><div class="muted" style="font-size:11px;">${catLabel} • ${formatNum(p.price)} ${p.currency || 'ريال يمني'}</div></div></label>`;
+        return `<label class="shein-picker-row ${checked ? 'selected' : ''}" style="margin:0;"><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSheinDraftProduct('${idStr}', this.checked)" />${p.image ? `<img src="${p.image}" alt="${p.name}" style="width:42px; height:42px; border-radius:8px; object-fit:cover; flex-shrink:0;">` : `<div style="width:42px; height:42px; border-radius:8px; background:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:10px; flex-shrink:0;">بلا صورة</div>`}<div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:800; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div><div class="muted" style="font-size:11px;">${catLabel} • ${formatNum(p.price)} ${normalizeCurrency(p.currency)}</div></div></label>`;
       }).join('');
     }
 
@@ -1568,9 +1569,9 @@
 
     function formatNum(num) { return Number(num || 0).toLocaleString('en-US'); }
     function getConvertedPriceText(amount, currency) {
-      const val = Number(amount) || 0, rate = Number(EXCHANGE_CONFIG.sarToYer) || 412;
-      if (currency === 'ريال سعودي') return `≈ ${formatNum(Math.round(val * rate))} ريال يمني`;
-      return `≈ ${formatNum(Math.round((val / rate) * 100) / 100)} ريال سعودي`;
+      const curr = normalizeCurrency(currency), val = Number(amount) || 0, rate = Number(EXCHANGE_CONFIG.sarToYer) || 412;
+      if (curr === 'SAR') return `≈ ${formatNum(Math.round(val * rate))} YER`;
+      return `≈ ${formatNum(Math.round((val / rate) * 100) / 100)} SAR`;
     }
     function getColorHex(name) { return AVAILABLE_COLORS.find(c => c.name === name)?.hex || '#94a3b8'; }
 
@@ -1672,7 +1673,7 @@
 
     function updateOrderSummaryText() {
       if (!selectedProduct) return;
-      const currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category), v = getEffectiveVariant(selectedProduct, selectedCustomerColor);
+      const currency = normalizeCurrency(selectedProduct.currency), catLabel = getCategoryTitle(selectedProduct.category), v = getEffectiveVariant(selectedProduct, selectedCustomerColor);
       const offerTag = v.badge ? ` (${v.badge})` : (v.bundleActive ? ' (عرض خاص - سعر الحبتين)' : '');
       const bundlePart = v.bundleActive ? ` | الحبتين: ${formatNum(v.bundlePrice)} ${currency}${v.hasBundleDiscount ? ` (بدلاً من ${formatNum(v.bundleBasePrice)} ${currency})` : ''}` : '';
       document.getElementById('orderSummary').textContent = `القسم: ${catLabel} | البضاعة: ${selectedProduct.name} | السعر: ${formatNum(v.price)} ${currency}${bundlePart}${offerTag}`;
@@ -1736,7 +1737,7 @@
       const list = adminFilter === 'all' ? products : (adminFilter === 'discounts' ? products.filter(p => isDiscountActive(p) || isBundleOfferActive(p)) : products.filter(p => p.category === adminFilter));
       listEl.innerHTML = ''; emptyEl.style.display = list.length ? 'none' : 'block';
       list.forEach(p => {
-        const catLabel = getCategoryTitle(p.category), currency = p.currency || 'ريال يمني', pricing = calcDiscountedPrice(p.price, p), bundleActive = isBundleOfferActive(p);
+        const catLabel = getCategoryTitle(p.category), currency = normalizeCurrency(p.currency), pricing = calcDiscountedPrice(p.price, p), bundleActive = isBundleOfferActive(p);
         const bundleBase = Math.max(Number(p.bundlePrice) || 0, Number(p.bundleBasePrice) || 0), discParts = [];
         const deliveryLabel = p.deliveryType === 'express' ? '🚚 تسليم فوري وسريع' : 'تسليم حسب الطلب';
         if (pricing.badge) discParts.push(`${pricing.badge} (${formatNum(pricing.final)} ${currency})`);
@@ -1861,7 +1862,7 @@
       const list = currentCat === 'discounts' ? products.filter(p => isDiscountActive(p) || isBundleOfferActive(p)) : products.filter(p => p.category === currentCat);
       grid.innerHTML = ''; empty.style.display = list.length ? 'none' : 'block';
       list.forEach(p => {
-        const currency = p.currency || 'ريال يمني', colors = Array.isArray(p.colors) ? p.colors : [];
+        const currency = normalizeCurrency(p.currency), colors = Array.isArray(p.colors) ? p.colors : [];
         const activeColor = activeCardColorByProduct[p.id] || colors[0] || '', v = getEffectiveVariant(p, activeColor);
         const swatchesHtml = colors.length ? `<div class="swatches-preview">${colors.map(c => `<span class="swatch-dot ${c === activeColor ? 'active' : ''}" style="background:${getColorHex(c)}" title="${c}" onclick="selectCardColor('${p.id}','${c}')"></span>`).join('')}</div>` : '';
         const stockText = [activeColor ? `اللون: ${activeColor}` : '', v.note || ''].filter(Boolean).join(' • ');
@@ -1923,7 +1924,7 @@
       document.getElementById('addModalTitle').textContent = 'إضافة بضاعة جديدة';
       document.getElementById('pCat').value = (currentCat && currentCat !== 'discounts') ? currentCat : (categories[0]?.id || 'watches');
       ['pName','pDesc','pPrice','pDiscountValue','pBundleBasePrice','pBundlePrice','pImage','pDiscountUntil'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('pCurrency').value = 'ريال يمني';
+      document.getElementById('pCurrency').value = 'YER';
       document.getElementById('pDeliveryType').value = 'on_demand';
       document.getElementById('pDiscountType').value = 'none';
       document.getElementById('pHasShirtSizes').checked = false; selectedAdminColors = []; colorVariantsDraft = {};
@@ -1939,7 +1940,7 @@
       document.getElementById('addModalTitle').textContent = 'تعديل البضاعة';
       document.getElementById('pCat').value = p.category || categories[0]?.id || 'watches';
       document.getElementById('pName').value = p.name || ''; document.getElementById('pDesc').value = p.desc || '';
-      document.getElementById('pPrice').value = p.price || ''; document.getElementById('pCurrency').value = p.currency || 'ريال يمني';
+      document.getElementById('pPrice').value = p.price || ''; document.getElementById('pCurrency').value = normalizeCurrency(p.currency);
       document.getElementById('pDeliveryType').value = p.deliveryType || 'on_demand';
       document.getElementById('pDiscountType').value = p.discountType || 'none'; document.getElementById('pDiscountValue').value = p.discountValue || '';
       document.getElementById('pBundleBasePrice').value = p.bundleBasePrice || ''; document.getElementById('pBundlePrice').value = p.bundlePrice || '';
@@ -1955,7 +1956,7 @@
 
     function saveProduct() {
       const cat = document.getElementById('pCat').value, name = document.getElementById('pName').value.trim(), desc = document.getElementById('pDesc').value.trim();
-      const price = document.getElementById('pPrice').value.trim() || '0', currency = document.getElementById('pCurrency').value || 'ريال يمني';
+      const price = document.getElementById('pPrice').value.trim() || '0', currency = normalizeCurrency(document.getElementById('pCurrency').value);
       const deliveryType = document.getElementById('pDeliveryType').value || 'on_demand';
       const discountUntil = document.getElementById('pDiscountUntil').value || '', discountType = document.getElementById('pDiscountType').value || 'none';
       const discountValue = document.getElementById('pDiscountValue').value.trim() || '', bundleBasePrice = document.getElementById('pBundleBasePrice').value.trim() || '';
@@ -2001,7 +2002,7 @@
 
     function sendWhatsAppOrder(statusText) {
       const name = validateOrderInputs(); if (!name || !selectedProduct) return;
-      const currency = selectedProduct.currency || 'ريال يمني', catLabel = getCategoryTitle(selectedProduct.category), v = getEffectiveVariant(selectedProduct, selectedCustomerColor), ch = getSelectedChannel(), altPrice = getConvertedPriceText(v.price, currency);
+      const currency = normalizeCurrency(selectedProduct.currency), catLabel = getCategoryTitle(selectedProduct.category), v = getEffectiveVariant(selectedProduct, selectedCustomerColor), ch = getSelectedChannel(), altPrice = getConvertedPriceText(v.price, currency);
       const cNoteEl = document.getElementById('cNote'), cNoteErr = document.getElementById('cNoteError'), cleanNote = (cNoteEl ? cNoteEl.value : '').trim();
       if (!cleanNote) { if (cNoteErr) cNoteErr.style.display = 'block'; if (cNoteEl) { cNoteEl.style.borderColor = '#dc2626'; cNoteEl.focus(); } return; }
       if (cNoteErr) cNoteErr.style.display = 'none'; if (cNoteEl) cNoteEl.style.borderColor = '';
