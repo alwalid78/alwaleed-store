@@ -100,7 +100,7 @@
 
     .container { padding: 14px 16px 24px; max-width: 920px; margin: auto; }
 
-    /* شريط المختارات: مربع كبير للعرض + مربع صغير مدمج للاسم والسعر + حركة تلقائية بطيئة */
+    /* شريط المختارات: مربع كبير للعرض + مربع صغير للاسم والسعر + شارات أعلى يمين/يسار */
     .shein-strip-wrap {
       background: var(--card);
       border: 1px solid var(--border);
@@ -108,6 +108,7 @@
       padding: 12px;
       margin-bottom: 14px;
       box-shadow: 0 8px 22px rgba(74, 5, 9, 0.08);
+      overflow: hidden;
     }
     .shein-strip-head {
       display: flex;
@@ -141,12 +142,14 @@
       scrollbar-width: none;
       -ms-overflow-style: none;
       touch-action: pan-x;
+      width: 100%;
     }
     .shein-strip::-webkit-scrollbar { display: none; }
 
     .shein-slide {
-      flex: 0 0 min(88vw, 340px);
-      height: 172px;
+      flex: 0 0 100%;
+      width: 100%;
+      height: 184px;
       position: relative;
       background: #1a0709;
       border: 1.5px solid var(--border);
@@ -157,7 +160,7 @@
       box-shadow: 0 6px 18px rgba(74, 5, 9, 0.12);
       transition: transform 0.16s ease;
     }
-    .shein-slide:active { transform: scale(0.985); }
+    .shein-slide:active { transform: scale(0.99); }
     .shein-slide img {
       width: 100%;
       height: 100%;
@@ -165,17 +168,59 @@
       display: block;
       background: #ede4e4;
     }
+    .shein-top-right {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 5px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .shein-tag-offer {
+      background: #b45309;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+    }
+    .shein-tag-discount {
+      background: #dc2626;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+    }
+    .shein-top-left {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      pointer-events: none;
+      background: rgba(17, 24, 39, 0.86);
+      color: #fde047;
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+    }
     /* المربع الصغير داخل البطاقة الكبيرة لعرض الاسم والسعر */
     .shein-slide-meta {
       position: absolute;
       right: 10px;
       bottom: 10px;
-      max-width: min(74%, 235px);
-      background: rgba(255, 255, 255, 0.94);
+      max-width: calc(100% - 20px);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(6px);
       border: 1px solid rgba(122, 12, 18, 0.22);
       border-radius: 12px;
-      padding: 7px 11px;
+      padding: 7px 12px;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
     }
     .shein-slide-name {
@@ -875,18 +920,17 @@
     let selectedRatingStars = 0, activeCommentProductId = null, ratingSyncErrorMsg = '';
 
     /* تحكم الحركة التلقائية البطيئة لشريط المختارات */
-    let sheinAutoRaf = null;
+    let sheinAutoTimer = null;
     let sheinPauseUntil = 0;
-    let sheinDir = -1; // في RTL التمرير لليسار بقيم سالبة أو متجهة حسب المتصفح
 
-    function pauseSheinAutoScroll(ms = 2600) {
+    function pauseSheinAutoScroll(ms = 3500) {
       sheinPauseUntil = Date.now() + ms;
     }
 
     function stopSheinAutoScroll() {
-      if (sheinAutoRaf) {
-        cancelAnimationFrame(sheinAutoRaf);
-        sheinAutoRaf = null;
+      if (sheinAutoTimer) {
+        clearInterval(sheinAutoTimer);
+        sheinAutoTimer = null;
       }
     }
 
@@ -895,35 +939,36 @@
       const strip = document.getElementById('sheinStrip');
       if (!strip || currentView !== 'home') return;
 
-      const step = () => {
+      sheinAutoTimer = setInterval(() => {
         const el = document.getElementById('sheinStrip');
         if (!el || currentView !== 'home') return;
+        if (Date.now() < sheinPauseUntil) return;
+        const slides = el.querySelectorAll('.shein-slide');
+        if (slides.length <= 1) return;
 
+        const stepWidth = el.clientWidth + 12;
         const maxScroll = el.scrollWidth - el.clientWidth;
-        if (maxScroll > 4 && Date.now() >= sheinPauseUntil) {
-          // دعم RTL عبر scrollLeft
-          const current = el.scrollLeft;
-          const speed = 0.45; // بطيء ومريح للعين
-          if (Math.abs(current) >= maxScroll - 2) {
-            sheinDir = 1;
-          } else if (current >= -2) {
-            sheinDir = -1;
-          }
-          el.scrollLeft += sheinDir * speed;
+        const currentAbs = Math.abs(el.scrollLeft);
+
+        if (currentAbs >= maxScroll - 8) {
+          el.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+          const nextAbs = Math.min(maxScroll, currentAbs + stepWidth);
+          // دعم RTL
+          const targetLeft = el.scrollLeft <= 0 ? -nextAbs : nextAbs;
+          el.scrollTo({ left: targetLeft, behavior: 'smooth' });
         }
-        sheinAutoRaf = requestAnimationFrame(step);
-      };
-      sheinAutoRaf = requestAnimationFrame(step);
+      }, 3600);
     }
 
     function bindSheinStripEvents() {
       const strip = document.getElementById('sheinStrip');
       if (!strip || strip.dataset.autoBound) return;
       strip.dataset.autoBound = '1';
-      strip.addEventListener('pointerdown', () => pauseSheinAutoScroll(3500), { passive: true });
-      strip.addEventListener('touchstart', () => pauseSheinAutoScroll(3500), { passive: true });
-      strip.addEventListener('wheel', () => pauseSheinAutoScroll(3000), { passive: true });
-      strip.addEventListener('mouseenter', () => pauseSheinAutoScroll(2500));
+      strip.addEventListener('pointerdown', () => pauseSheinAutoScroll(4500), { passive: true });
+      strip.addEventListener('touchstart', () => pauseSheinAutoScroll(4500), { passive: true });
+      strip.addEventListener('wheel', () => pauseSheinAutoScroll(4000), { passive: true });
+      strip.addEventListener('mouseenter', () => pauseSheinAutoScroll(3500));
     }
 
     function hasUserRatedStore() { try { return localStorage.getItem(RATED_FLAG_KEY) === '1'; } catch (_) { return false; } }
@@ -1137,8 +1182,39 @@
       if (!items.length) { sec.style.display = 'none'; stopSheinAutoScroll(); return; }
       sec.style.display = 'block';
       strip.innerHTML = items.map(p => {
-        const v = getEffectiveVariant(p, (p.colors && p.colors[0]) || ''), currency = p.currency || 'ريال يمني';
-        return `<div class="shein-slide" onclick="openZoomById('${p.id}')"><img src="${p.image}" alt="${p.name}"><div class="shein-slide-meta"><div class="shein-slide-name">${p.name}</div><div class="shein-slide-price">${formatNum(v.price)} ${currency}</div></div></div>`;
+        const v = getEffectiveVariant(p, (p.colors && p.colors[0]) || '');
+        const currency = p.currency || 'ريال يمني';
+        const hasDiscount = Boolean(v.badge) && v.price < v.basePrice;
+        const hasOffer = Boolean(v.bundleActive);
+
+        const topRightBadges = [];
+        if (hasOffer) topRightBadges.push('<span class="shein-tag-offer">عرض</span>');
+        if (hasDiscount) topRightBadges.push(`<span class="shein-tag-discount">${v.badge || 'خصم'}</span>`);
+
+        const durationBadge = v.remaining
+          ? `<div class="shein-top-left">${v.remaining}</div>`
+          : '';
+
+        let priceLine = `${formatNum(v.price)} ${currency}`;
+        if (hasOffer && hasDiscount) {
+          priceLine = `خصم: ${formatNum(v.price)} ${currency} • عرض حبتين: ${formatNum(v.bundlePrice)} ${currency}`;
+        } else if (hasOffer) {
+          priceLine = `سعر العرض (حبتين): ${formatNum(v.bundlePrice)} ${currency}`;
+        } else if (hasDiscount) {
+          priceLine = `${formatNum(v.price)} ${currency}`;
+        }
+
+        return `
+          <div class="shein-slide" onclick="openZoomById('${p.id}')">
+            <img src="${p.image}" alt="${p.name}">
+            ${topRightBadges.length ? `<div class="shein-top-right">${topRightBadges.join('')}</div>` : ''}
+            ${durationBadge}
+            <div class="shein-slide-meta">
+              <div class="shein-slide-name">${p.name}</div>
+              <div class="shein-slide-price">${priceLine}</div>
+            </div>
+          </div>
+        `;
       }).join('');
       bindSheinStripEvents();
       startSheinAutoScroll();
