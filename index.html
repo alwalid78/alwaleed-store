@@ -100,7 +100,6 @@
 
     .container { padding: 14px 16px 24px; max-width: 920px; margin: auto; }
 
-    /* شريط المختارات: مربع كبير للعرض + مربع صغير للاسم والسعر + شارات أعلى يمين/يسار */
     .shein-strip-wrap {
       background: var(--card);
       border: 1px solid var(--border);
@@ -210,7 +209,6 @@
       border-radius: 999px;
       box-shadow: 0 3px 10px rgba(0,0,0,0.28);
     }
-    /* المربع الصغير داخل البطاقة الكبيرة لعرض الاسم والسعر */
     .shein-slide-meta {
       position: absolute;
       right: 10px;
@@ -636,6 +634,23 @@
 
         <hr class="section-divider" />
 
+        <h3 style="margin:0 0 8px; font-size:16px;">مراجعة وإدارة التعليقات حسب الفئة</h3>
+        <div class="cat-editor-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <strong id="adminCommentsSummary">بانتظار المراجعة: 0</strong>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="pill active" id="cStatusPendingBtn" onclick="setAdminCommentStatus('pending')">بانتظار المراجعة</button>
+              <button type="button" class="pill" id="cStatusApprovedBtn" onclick="setAdminCommentStatus('approved')">المعتمدة</button>
+              <button type="button" class="pill" id="cStatusAllBtn" onclick="setAdminCommentStatus('all')">الكل</button>
+            </div>
+          </div>
+          <div id="adminCommentCatPills" class="filter-pills" style="margin-bottom:10px;"></div>
+          <div id="adminCommentsModerationList"></div>
+          <p id="adminCommentsEmptyMsg" class="muted" style="text-align:center; display:none; margin:10px 0;">لا توجد تعليقات مطابقة لهذا الفلتر.</p>
+        </div>
+
+        <hr class="section-divider" />
+
         <h3 style="margin:0 0 8px; font-size:16px;">البنوك والصرافات الإضافية</h3>
         <div id="adminChannelsList"></div>
 
@@ -918,43 +933,31 @@
     let zoomScale = 1, panX = 0, panY = 0, isDragging = false, dragStartX = 0, dragStartY = 0;
     let isRemoteUpdating = false, migrationDone = false, pct = 0, loaderTimer = null, docSizeTimer = null;
     let selectedRatingStars = 0, activeCommentProductId = null, ratingSyncErrorMsg = '';
+    let adminCommentStatusFilter = 'pending', adminCommentCatFilter = 'all';
 
-    /* تحكم الحركة التلقائية البطيئة لشريط المختارات */
     let sheinAutoTimer = null;
     let sheinPauseUntil = 0;
 
-    function pauseSheinAutoScroll(ms = 3500) {
-      sheinPauseUntil = Date.now() + ms;
-    }
-
-    function stopSheinAutoScroll() {
-      if (sheinAutoTimer) {
-        clearInterval(sheinAutoTimer);
-        sheinAutoTimer = null;
-      }
-    }
+    function pauseSheinAutoScroll(ms = 3500) { sheinPauseUntil = Date.now() + ms; }
+    function stopSheinAutoScroll() { if (sheinAutoTimer) { clearInterval(sheinAutoTimer); sheinAutoTimer = null; } }
 
     function startSheinAutoScroll() {
       stopSheinAutoScroll();
       const strip = document.getElementById('sheinStrip');
       if (!strip || currentView !== 'home') return;
-
       sheinAutoTimer = setInterval(() => {
         const el = document.getElementById('sheinStrip');
         if (!el || currentView !== 'home') return;
         if (Date.now() < sheinPauseUntil) return;
         const slides = el.querySelectorAll('.shein-slide');
         if (slides.length <= 1) return;
-
         const stepWidth = el.clientWidth + 12;
         const maxScroll = el.scrollWidth - el.clientWidth;
         const currentAbs = Math.abs(el.scrollLeft);
-
         if (currentAbs >= maxScroll - 8) {
           el.scrollTo({ left: 0, behavior: 'smooth' });
         } else {
           const nextAbs = Math.min(maxScroll, currentAbs + stepWidth);
-          // دعم RTL
           const targetLeft = el.scrollLeft <= 0 ? -nextAbs : nextAbs;
           el.scrollTo({ left: targetLeft, behavior: 'smooth' });
         }
@@ -991,8 +994,115 @@
     }
     document.getElementById('catColorInput')?.addEventListener('input', renderCategoryColorSwatches);
 
-    function getCommentsForProduct(productId) {
-      return productComments.filter(c => String(c.productId) === String(productId)).sort((a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0));
+    function isCommentApproved(c) {
+      return !c.status || c.status === 'approved';
+    }
+
+    function getCommentsForProduct(productId, includePending = false) {
+      return productComments
+        .filter(c => String(c.productId) === String(productId) && (includePending || isCommentApproved(c)))
+        .sort((a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0));
+    }
+
+    function setAdminCommentStatus(status) {
+      adminCommentStatusFilter = status;
+      const pBtn = document.getElementById('cStatusPendingBtn');
+      const aBtn = document.getElementById('cStatusApprovedBtn');
+      const allBtn = document.getElementById('cStatusAllBtn');
+      if (pBtn) pBtn.classList.toggle('active', status === 'pending');
+      if (aBtn) aBtn.classList.toggle('active', status === 'approved');
+      if (allBtn) allBtn.classList.toggle('active', status === 'all');
+      renderAdminCommentsModeration();
+    }
+
+    function setAdminCommentCategory(catId) {
+      adminCommentCatFilter = catId;
+      renderAdminCommentsModeration();
+    }
+
+    function renderAdminCommentsModeration() {
+      const wrap = document.getElementById('adminCommentsModerationList');
+      const emptyEl = document.getElementById('adminCommentsEmptyMsg');
+      const pillsEl = document.getElementById('adminCommentCatPills');
+      const summaryEl = document.getElementById('adminCommentsSummary');
+      if (!wrap || !pillsEl) return;
+
+      const pendingCount = productComments.filter(c => c.status === 'pending').length;
+      if (summaryEl) summaryEl.textContent = `بانتظار المراجعة: ${pendingCount} • الإجمالي: ${productComments.length}`;
+
+      pillsEl.innerHTML =
+        `<button type="button" class="pill ${adminCommentCatFilter === 'all' ? 'active' : ''}" onclick="setAdminCommentCategory('all')">كل الفئات</button>` +
+        categories.map(c =>
+          `<button type="button" class="pill ${adminCommentCatFilter === c.id ? 'active' : ''}" onclick="setAdminCommentCategory('${c.id}')">${c.title}</button>`
+        ).join('');
+
+      const list = productComments
+        .map(c => {
+          const prod = products.find(p => String(p.id) === String(c.productId));
+          const catId = c.category || prod?.category || 'other';
+          return {
+            ...c,
+            _productName: prod?.name || 'منتج غير معروف',
+            _catId: catId,
+            _catTitle: getCategoryTitle(catId)
+          };
+        })
+        .filter(c => {
+          const st = c.status || 'approved';
+          const matchStatus = adminCommentStatusFilter === 'all' || st === adminCommentStatusFilter;
+          const matchCat = adminCommentCatFilter === 'all' || String(c._catId) === String(adminCommentCatFilter);
+          return matchStatus && matchCat;
+        })
+        .sort((a, b) => (Number(b.createdAtMs) || 0) - (Number(a.createdAtMs) || 0));
+
+      if (!list.length) {
+        wrap.innerHTML = '';
+        if (emptyEl) emptyEl.style.display = 'block';
+        return;
+      }
+      if (emptyEl) emptyEl.style.display = 'none';
+
+      wrap.innerHTML = list.map(c => {
+        const isPending = c.status === 'pending';
+        const safeName = String(c.authorName || 'زبون').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeText = String(c.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const dateStr = c.createdAtMs ? new Date(Number(c.createdAtMs)).toLocaleDateString('ar-YE') : '';
+        return `
+          <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:10px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <span class="pill active" style="font-size:11px; padding:3px 9px; cursor:default;">${c._catTitle}</span>
+                <span class="muted" style="font-size:11.5px; font-weight:700;">${c._productName}</span>
+                <span style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; ${isPending ? 'background:#fef3c7; color:#92400e;' : 'background:#dcfce7; color:#166534;'}">
+                  ${isPending ? 'بانتظار المراجعة' : 'معتمد وظاهر'}
+                </span>
+              </div>
+              <span class="muted" style="font-size:11px;">${safeName} • ${dateStr}</span>
+            </div>
+            <div style="font-size:13.5px; color:#1f2937; line-height:1.55; white-space:pre-line; margin-bottom:8px;">${safeText}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              ${isPending ? `<button type="button" class="btn" style="padding:6px 12px; font-size:12px; background:#0f766e; color:#fff;" onclick="approveProductComment('${c.id}')">اعتماد ونشر ✓</button>` : ''}
+              <button type="button" class="btn-del" style="padding:6px 12px; font-size:12px;" onclick="deleteProductComment('${c.id}', true)">حذف (مخالف / غير مناسب)</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function approveProductComment(commentId) {
+      if (!isAdminUnlocked()) return;
+      productComments = productComments.map(c =>
+        String(c.id) === String(commentId) ? { ...c, status: 'approved' } : c
+      );
+      try { localStorage.setItem(COMMENTS_CACHE_KEY, JSON.stringify(productComments)); } catch (_) {}
+      renderAdminCommentsModeration();
+      if (currentView === 'category') renderProducts();
+      try {
+        await setDoc(doc(COMMENTS_COL_REF, String(commentId)), { status: 'approved', approvedAt: serverTimestamp() }, { merge: true });
+      } catch (err) {
+        console.error(err);
+        alert('تعذر اعتماد التعليق في السحابة.');
+      }
     }
 
     function openCommentsModal(productId) {
@@ -1008,8 +1118,8 @@
 
     function renderCommentsList() {
       const wrap = document.getElementById('commentsListWrap'); if (!wrap || activeCommentProductId === null) return;
-      const list = getCommentsForProduct(activeCommentProductId);
-      if (!list.length) { wrap.innerHTML = `<p class="muted" style="text-align:center; padding:14px 0;">لا توجد تعليقات بعد. كن أول من يشارك رأيه!</p>`; return; }
+      const list = getCommentsForProduct(activeCommentProductId, false);
+      if (!list.length) { wrap.innerHTML = `<p class="muted" style="text-align:center; padding:14px 0;">لا توجد تعليقات معتمدة بعد. كن أول من يشارك رأيه!</p>`; return; }
       const canDelete = isAdminUnlocked();
       wrap.innerHTML = list.map(c => {
         const safeName = String(c.authorName || 'زبون').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1024,20 +1134,35 @@
       const authorName = document.getElementById('commentAuthorInput').value.trim(), text = document.getElementById('commentTextInput').value.trim(), errEl = document.getElementById('commentError');
       if (!authorName || !text) { errEl.style.display = 'block'; return; }
       errEl.style.display = 'none';
+      const prod = products.find(p => String(p.id) === String(activeCommentProductId));
       const nowMs = Date.now();
-      const record = { id: 'c_' + nowMs + '_' + Math.random().toString(36).slice(2, 7), productId: String(activeCommentProductId), authorName, text, createdAtMs: nowMs };
+      const record = {
+        id: 'c_' + nowMs + '_' + Math.random().toString(36).slice(2, 7),
+        productId: String(activeCommentProductId),
+        category: prod?.category || currentCat || 'other',
+        authorName,
+        text,
+        status: 'pending',
+        createdAtMs: nowMs
+      };
       productComments = [record, ...productComments];
       try { localStorage.setItem(COMMENTS_CACHE_KEY, JSON.stringify(productComments)); } catch (_) {}
       document.getElementById('commentAuthorInput').value = ''; document.getElementById('commentTextInput').value = '';
-      renderCommentsList(); if (currentView === 'category') renderProducts();
+      renderCommentsList();
+      if (currentView === 'category') renderProducts();
+      if (currentView === 'admin') renderAdminCommentsModeration();
+      alert('تم استلام تعليقك بنجاح! سيظهر بعد مراجعته واعتماده من الإدارة.');
       setDoc(doc(COMMENTS_COL_REF, record.id), { ...record, createdAt: serverTimestamp() }).catch(err => console.error(err));
     }
 
-    async function deleteProductComment(commentId) {
-      if (!isAdminUnlocked() || !confirm('حذف هذا التعليق؟')) return;
+    async function deleteProductComment(commentId, isModeration = false) {
+      const msg = isModeration ? 'حذف هذا التعليق نهائياً من السجل (مخالف للدين / الشريعة أو غير مناسب)؟' : 'حذف هذا التعليق؟';
+      if (!isAdminUnlocked() || !confirm(msg)) return;
       productComments = productComments.filter(c => String(c.id) !== String(commentId));
       try { localStorage.setItem(COMMENTS_CACHE_KEY, JSON.stringify(productComments)); } catch (_) {}
-      renderCommentsList(); if (currentView === 'category') renderProducts();
+      renderCommentsList();
+      renderAdminCommentsModeration();
+      if (currentView === 'category') renderProducts();
       try { await deleteDoc(doc(COMMENTS_COL_REF, String(commentId))); } catch (err) { console.error(err); }
     }
 
@@ -1048,6 +1173,7 @@
       try { localStorage.setItem(COMMENTS_CACHE_KEY, JSON.stringify(productComments)); } catch (_) {}
       if (document.getElementById('commentsModal')?.classList.contains('open')) renderCommentsList();
       if (currentView === 'category') renderProducts();
+      if (currentView === 'admin') renderAdminCommentsModeration();
     }, (err) => console.error(err));
 
     function getOrCreateVisitorId() {
@@ -1561,7 +1687,7 @@
       document.getElementById('menuHeaderBtn').style.display = viewName === 'home' ? 'inline-block' : 'none';
       document.getElementById('backBtn').style.display = viewName === 'home' ? 'none' : 'inline-block';
       syncAdminHeader(); document.getElementById('headerTitle').textContent = titleText; renderSheinStrip();
-      if (viewName === 'admin') { renderAdminRatingWidgets(); renderAdminVisitorsWidget(); }
+      if (viewName === 'admin') { renderAdminRatingWidgets(); renderAdminVisitorsWidget(); renderAdminCommentsModeration(); }
     }
     function goHome() { currentCat = null; showView('home', 'متجر الوليد الإلكتروني'); renderHomeCategories(); }
     function openCategory(cat) { currentCat = cat; showView('category', getCategoryTitle(cat)); renderProducts(); }
@@ -1580,7 +1706,7 @@
       document.getElementById('adminStatsRow').innerHTML = `<div class="stat-card"><div class="stat-num">${products.length}</div><div class="muted">إجمالي البضاعة</div></div>` +
         categories.map(c => `<div class="stat-card"><div class="stat-num">${products.filter(p => p.category === c.id).length}</div><div class="muted">${c.title}</div></div>`).join('');
       sheinDraftIds = [...sheinFeaturedIds];
-      renderAdminSheinPicker(); renderCategoryColorSwatches(); renderAdminCategoriesList(); renderAdminFilterPills(); renderAdminProducts(); renderAdminChannels();
+      renderAdminSheinPicker(); renderCategoryColorSwatches(); renderAdminCategoriesList(); renderAdminFilterPills(); renderAdminProducts(); renderAdminCommentsModeration(); renderAdminChannels();
     }
 
     function renderAdminProducts() {
@@ -1716,7 +1842,7 @@
         const activeColor = activeCardColorByProduct[p.id] || colors[0] || '', v = getEffectiveVariant(p, activeColor);
         const swatchesHtml = colors.length ? `<div class="swatches-preview">${colors.map(c => `<span class="swatch-dot ${c === activeColor ? 'active' : ''}" style="background:${getColorHex(c)}" title="${c}" onclick="selectCardColor('${p.id}','${c}')"></span>`).join('')}</div>` : '';
         const stockText = [activeColor ? `اللون: ${activeColor}` : '', v.note || ''].filter(Boolean).join(' • ');
-        const hasDiscount = Boolean(v.badge) && v.price < v.basePrice, commentsCount = getCommentsForProduct(p.id).length;
+        const hasDiscount = Boolean(v.badge) && v.price < v.basePrice, commentsCount = getCommentsForProduct(p.id, false).length;
         const badgeHtml = hasDiscount ? `<div class="discount-wrap"><span class="discount-badge-new">${v.badge}</span>${v.remaining ? `<span class="discount-timer-badge">${v.remaining}</span>` : ''}</div>` : (v.bundleActive ? `<div class="discount-wrap"><span class="bundle-badge-new">عرض خاص</span>${v.remaining ? `<span class="discount-timer-badge">${v.remaining}</span>` : ''}</div>` : '');
         const bundleHtml = v.bundleActive ? `<div class="bundle-box">سعر الحبتين: ${formatNum(v.bundlePrice)} ${currency}${v.hasBundleDiscount ? `<span class="bundle-old-price">${formatNum(v.bundleBasePrice)} ${currency}</span>` : ''}<div>(${getConvertedPriceText(v.bundlePrice, currency)})</div></div>` : '';
         const newBadgeHtml = isProductNew(p.createdAt, 3) ? '<span class="badge-new">جديدنا</span>' : '';
@@ -1974,6 +2100,7 @@
       adjustZoom, resetZoom, orderFromZoom, setAdminFilter, deleteProductFromAdmin, addPaymentChannel, deletePaymentChannel,
       openChannelApp, copyActiveAccount, sendWhatsAppOrder, sendWhatsAppMessage, updateVariantField, selectCardColor,
       openOrderById, openZoomById, openCommentsModal, closeCommentsModal, submitProductComment, deleteProductComment,
+      setAdminCommentStatus, setAdminCommentCategory, approveProductComment,
       shareStoreLink, startLoadingAfterWelcome, enterStoreFromSplash, toggleSideDrawer, openContactPage, openAboutPage,
       cleanupOldVariantImages
     });
