@@ -596,6 +596,8 @@
       <h3 style="margin:0 0 12px; color:var(--primary-dark);">تواصل معنا</h3>
       <p class="muted" style="margin:0 0 6px;">@l.i.d.o.s</p>
       <a id="contactIgLink" href="https://www.instagram.com/l.i.d.o.s/" target="_blank" rel="noopener noreferrer" class="btn btn-bank" style="display:block; text-decoration:none; margin-bottom:14px;">فتح الإنستقرام</a>
+      <p class="muted" style="margin:0 0 6px;">@online_alwaleed</p>
+      <a id="contactIgStoreLink" href="https://www.instagram.com/online_alwaleed?gwpx=dGY0MHFkZWc1cDA4" target="_blank" rel="noopener noreferrer" class="btn btn-bank" style="display:block; text-decoration:none; margin-bottom:14px;">فتح إنستقرام المتجر</a>
       <p class="muted" dir="ltr" style="margin:0 0 6px;">00967784073815</p>
       <div class="row" style="margin-top:6px;">
         <a href="tel:00967784073815" class="btn btn-bank">اتصال</a>
@@ -1719,8 +1721,17 @@
       drawer.classList.toggle('open', shouldOpen); backdrop.classList.toggle('open', shouldOpen);
     }
 
-    const CONTACT_LINKS = { instagramUrl: 'https://www.instagram.com/l.i.d.o.s/', whatsappUrl: 'https://wa.me/967784073815' };
-    function openContactPage() { document.getElementById('contactIgLink').href = CONTACT_LINKS.instagramUrl; document.getElementById('contactWaLink').href = CONTACT_LINKS.whatsappUrl; showView('contact', 'تواصل معنا'); }
+    const CONTACT_LINKS = {
+      instagramUrl: 'https://www.instagram.com/l.i.d.o.s/',
+      instagramStoreUrl: 'https://www.instagram.com/online_alwaleed?gwpx=dGY0MHFkZWc1cDA4',
+      whatsappUrl: 'https://wa.me/967784073815'
+    };
+    function openContactPage() {
+      document.getElementById('contactIgLink').href = CONTACT_LINKS.instagramUrl;
+      document.getElementById('contactIgStoreLink').href = CONTACT_LINKS.instagramStoreUrl;
+      document.getElementById('contactWaLink').href = CONTACT_LINKS.whatsappUrl;
+      showView('contact', 'تواصل معنا');
+    }
     function openAboutPage() { toggleSideDrawer(false); showView('about', 'حول المتجر'); }
 
     function startLoadingAfterWelcome() {
